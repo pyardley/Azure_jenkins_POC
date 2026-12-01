@@ -1,0 +1,101 @@
+# Help with Fees public app, exercised by a local Jenkins pipeline.
+# `docker compose up` starts the controller and the Ruby agent.
+# seed, app, and mcp are profile services.
+
+name: jenkins-hwf-poc
+
+services:
+  jenkins:
+    build:
+      context: .
+      dockerfile: jenkins/Dockerfile
+    ports:
+      - "127.0.0.1:${JENKINS_HTTP_PORT:-8081}:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - agent_secret:/var/jenkins_agent_secret
+      - ./jenkins/casc.yaml:/var/jenkins_casc/casc.yaml:ro
+      - ./pipeline:/workspace/pipeline:ro
+    environment:
+      CASC_JENKINS_CONFIG: /var/jenkins_casc/casc.yaml
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Xmx1024m"
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?set JENKINS_ADMIN_PASSWORD in .env}
+      MCP_READER_PASSWORD: ${MCP_READER_PASSWORD:?set MCP_READER_PASSWORD in .env}
+      SEED_BUILDER_PASSWORD: ${SEED_BUILDER_PASSWORD:?set SEED_BUILDER_PASSWORD in .env}
+      MCP_READER_API_TOKEN: ${MCP_READER_API_TOKEN:?set MCP_READER_API_TOKEN in .env}
+      SEED_API_TOKEN: ${SEED_API_TOKEN:?set SEED_API_TOKEN in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8080/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
+      start_period: 90s
+
+  agent:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+    image: jenkins-hwf-poc-agent
+    shm_size: "1gb"
+    depends_on:
+      jenkins:
+        condition: service_healthy
+    volumes:
+      - agent_secret:/var/jenkins_agent_secret:ro
+      - ./pipeline:/workspace/pipeline:ro
+    restart: unless-stopped
+
+  app:
+    profiles: ["manual"]
+    image: jenkins-hwf-poc-agent
+    shm_size: "1gb"
+    entrypoint: ["bash", "/workspace/pipeline/scripts/run_local.sh"]
+    environment:
+      FAILURE_MODE: ${FAILURE_MODE:-none}
+    volumes:
+      - ./pipeline:/workspace/pipeline:ro
+
+  seed:
+    profiles: ["manual"]
+    image: curlimages/curl:8.11.1
+    depends_on:
+      jenkins:
+        condition: service_healthy
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      SEED_USER: seed-builder
+      SEED_API_TOKEN: ${SEED_API_TOKEN:?set SEED_API_TOKEN in .env}
+      SEED_MODES: ${SEED_MODES:-}
+    volumes:
+      - ./jenkins/seed.sh:/seed.sh:ro
+      - ./jenkins/check-reader.sh:/check-reader.sh:ro
+      - ./eval:/eval
+    entrypoint: ["sh", "-c", "tr -d '\\r' < /seed.sh | sh"]
+
+  mcp:
+    profiles: ["manual"]
+    build:
+      context: .
+      dockerfile: mcp-server/Dockerfile
+    stdin_open: true
+    tty: false
+    depends_on:
+      jenkins:
+        condition: service_healthy
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_USER: mcp-reader
+      JENKINS_API_TOKEN: ${MCP_READER_API_TOKEN:?set MCP_READER_API_TOKEN in .env}
+      JENKINS_JOB: hwf-publicapp
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./mcp-server/server.py:/app/server.py:ro
+      - ./mcp-server/jenkins_client.py:/app/jenkins_client.py:ro
+      - ./mcp-server/check_acceptance.py:/app/check_acceptance.py:ro
+      - ./pipeline/scripts/redact.py:/app/redact.py:ro
+
+volumes:
+  jenkins_home:
+  agent_secret:

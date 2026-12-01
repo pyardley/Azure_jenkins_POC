@@ -1,0 +1,105 @@
+// Local stand-in for the HMCTS ruby pipeline. The shared Infrastructure
+// library is not loaded. Stages follow Jenkinsfile_CNP and lib/tasks/test.rake:
+// install and boot, RSpec then RuboCop, then the functional Cucumber run.
+pipeline {
+    agent { label 'hwf' }
+    options {
+        skipDefaultCheckout(true)
+    }
+    environment {
+        FAILURE_MODE = "${params.FAILURE_MODE}"
+        HWF_REF = "${params.HWF_REF}"
+        RAILS_ENV = 'test'
+        RACK_ENV = 'test'
+        CI = 'true'
+        NODE_OPTIONS = '--openssl-legacy-provider'
+        GOVUK_NOTIFY_API_KEY = 'mocked_in_tests'
+        CUCUMBER_PUBLISH_ENABLED = 'false'
+        SECRET_KEY_BASE = 'hwf-poc-test-only'
+        BUNDLE_PATH = '/usr/local/bundle'
+        BUNDLE_WITHOUT = ''
+        CHROME_BIN = '/usr/local/bin/google-chrome'
+        CHROMEDRIVER_BIN = '/usr/local/bin/chromedriver'
+        PATH = '/opt/node/bin:/usr/local/bundle/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+        SEED_API_TOKEN = ''
+        MCP_READER_API_TOKEN = ''
+        JENKINS_ADMIN_PASSWORD = ''
+        MCP_READER_PASSWORD = ''
+        SEED_BUILDER_PASSWORD = ''
+    }
+    parameters {
+        choice(
+            name: 'FAILURE_MODE',
+            choices: ['none', 'rspec_failure', 'cucumber_failure', 'compile_error', 'buried_error', 'flaky', 'missing_config'],
+            description: 'Known failure to reproduce on the pinned hwf-publicapp tree'
+        )
+        string(
+            name: 'HWF_REF',
+            defaultValue: 'b1d15f83c0a9b08b1ef8d190b99a02ce600838e5',
+            description: 'Pinned hmcts/hwf-publicapp commit baked into the agent image'
+        )
+    }
+    stages {
+        stage('Checkout') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+checkout_app
+'''
+            }
+        }
+        stage('Prepare') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+prepare
+'''
+            }
+        }
+        stage('Build') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+run_build
+'''
+            }
+        }
+        stage('Unit test') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+run_unit
+'''
+            }
+        }
+        stage('Feature test') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+run_features
+'''
+            }
+        }
+    }
+    post {
+        always {
+            sh '''#!/bin/bash
+set -euo pipefail
+found=""
+if [[ -d tmp/test ]]; then
+  found="$(find tmp/test -name '*.xml' -print -quit 2>/dev/null || true)"
+fi
+if [[ -z "$found" ]]; then
+  mkdir -p tmp/test
+  printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<testsuite name="pipeline" tests="0" failures="0" errors="0"/>' > tmp/test/none.xml
+fi
+'''
+            junit allowEmptyResults: true, testResults: 'tmp/test/**/*.xml'
+        }
+    }
+}

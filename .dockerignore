@@ -1,0 +1,5 @@
+.git
+.env
+eval/seeded-builds.txt
+**/*.pyc
+**/__pycache__/
