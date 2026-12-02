@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "HwF Jenkins read API",
-    "description": "The four Jenkins GETs behind the MCP tools in API.md.\n\nPostman returns Jenkins' own body. The MCP server then redacts secrets, clips messages, and keeps only the console tail. A 404 from the test report is normal when the Build stage failed before JUnit ran.\n\nBefore sending: set apiToken to MCP_READER_API_TOKEN from .env. That value is the basic-auth password. MCP_READER_PASSWORD is the Jenkins UI login and is not used here. For another controller, change baseUrl, username, apiToken, and job. job must be a top-level job name.",
+    "description": "The four Jenkins GETs behind the MCP tools in API.md.\n\nImport postman/hwf-jenkins-local.postman_environment.json and select the environment HwF Jenkins local. Set apiToken there to MCP_READER_API_TOKEN from .env. Jenkins basic auth uses that token as the password. MCP_READER_PASSWORD is the UI login and is not used. baseUrl, username, job, buildNumber, and limit are in the same environment. job must be a top-level job name.\n\nPostman returns Jenkins' own body. The MCP server then redacts secrets, clips messages, and keeps only the console tail. A 404 from the test report is normal when the Build stage failed before JUnit ran.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -19,32 +19,6 @@
       }
     ]
   },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://127.0.0.1:8081"
-    },
-    {
-      "key": "username",
-      "value": "mcp-reader"
-    },
-    {
-      "key": "apiToken",
-      "value": ""
-    },
-    {
-      "key": "job",
-      "value": "hwf-publicapp"
-    },
-    {
-      "key": "buildNumber",
-      "value": "10"
-    },
-    {
-      "key": "limit",
-      "value": "10"
-    }
-  ],
   "item": [
     {
       "name": "list_recent_builds",
@@ -91,7 +65,7 @@
               "});",
               "pm.test('build number matches', function () {",
               "    const body = pm.response.json();",
-              "    pm.expect(String(body.number)).to.eql(pm.collectionVariables.get('buildNumber'));",
+              "    pm.expect(String(body.number)).to.eql(pm.variables.get('buildNumber'));",
               "});"
             ]
           }
