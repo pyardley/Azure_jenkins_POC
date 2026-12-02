@@ -1,0 +1,156 @@
+{
+  "info": {
+    "name": "HwF Jenkins read API",
+    "description": "The four Jenkins GETs behind the MCP tools in API.md.\n\nPostman returns Jenkins' own body. The MCP server then redacts secrets, clips messages, and keeps only the console tail. A 404 from the test report is normal when the Build stage failed before JUnit ran.\n\nBefore sending: set apiToken to MCP_READER_API_TOKEN from .env. That value is the basic-auth password. MCP_READER_PASSWORD is the Jenkins UI login and is not used here. For another controller, change baseUrl, username, apiToken, and job. job must be a top-level job name.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{username}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{apiToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8081"
+    },
+    {
+      "key": "username",
+      "value": "mcp-reader"
+    },
+    {
+      "key": "apiToken",
+      "value": ""
+    },
+    {
+      "key": "job",
+      "value": "hwf-publicapp"
+    },
+    {
+      "key": "buildNumber",
+      "value": "10"
+    },
+    {
+      "key": "limit",
+      "value": "10"
+    }
+  ],
+  "item": [
+    {
+      "name": "list_recent_builds",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/job/{{job}}/api/json?tree=builds[number,result,timestamp,actions[parameters[name,value]]]{0,{{limit}}}",
+        "description": "GET /job/{{job}}/api/json. limit defaults to 10 and the MCP caps it at 20. The response is newest first. FAILURE_MODE is inside actions[].parameters[]."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('builds is an array', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.builds).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "get_build",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/job/{{job}}/{{buildNumber}}/api/json?tree=number,result,duration,timestamp,building,actions[parameters[name,value]],changeSets[items[msg,commitId]],culprits[fullName]",
+        "description": "GET /job/{{job}}/{{buildNumber}}/api/json. An empty changeSets list is a real answer for these seeded builds. HWF_REF and FAILURE_MODE are build parameters."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('build number matches', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(String(body.number)).to.eql(pm.collectionVariables.get('buildNumber'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "get_test_report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/job/{{job}}/{{buildNumber}}/testReport/api/json",
+        "description": "GET /job/{{job}}/{{buildNumber}}/testReport/api/json. HTTP 200 includes passCount, failCount, skipCount, and suites[].cases[]. HTTP 404 means Jenkins published no test report. The MCP turns that 404 into failed_cases: none. Jenkins puts the short failure in errorDetails and the expectation after Message: in errorStackTrace."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 or 404', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    pm.test('report has counts', function () {",
+              "        const body = pm.response.json();",
+              "        pm.expect(body).to.have.property('failCount');",
+              "        pm.expect(body).to.have.property('suites');",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "get_console_tail",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/job/{{job}}/{{buildNumber}}/consoleText",
+        "description": "GET /job/{{job}}/{{buildNumber}}/consoleText. Jenkins returns the whole log as text. The MCP keeps the last 8 MB, strips ANSI and hidden spans, then returns the last lines (default 200, cap 500). The stage footer and runtime_flags are at the end of the log."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('console text is not empty', function () {",
+              "    pm.expect(pm.response.text().length).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
