@@ -225,6 +225,14 @@ Compare the reply with `eval/answer-key.md` after the session, and record it in 
 - `/mcp` lists `jenkins` as connected. If it failed, reconnect it there. The usual cause is that `docker compose run` cannot reach the controller.
 - A new `.env` or a rebuilt controller needs `docker compose down -v` and a fresh `docker compose up` before the reader token matches. That also deletes the seeded builds, so seed again.
 
+## Production Jenkins
+
+`build.hmcts.net` sits behind Azure AD Application Proxy. A request that has no Microsoft login session is sent to `login.microsoftonline.com` with HTTP 302 before it reaches Jenkins. Jenkins never sees the API token. An empty response from that host is that redirect. The token and the four GETs work when the request reaches Jenkins. Only the route has to change.
+
+1. **Internal address.** Some HMCTS teams reach Jenkins directly over VPN on a host that bypasses the proxy. The token and the client stay as they are. Set the host to that internal address. The platform team can supply the host if you do not already have one.
+2. **Claude in Chrome.** Use this when there is no internal address. Claude opens Jenkins pages in the browser, where you are already signed in through SSO, and reads the console log or the stage view from there. It needs no API token and no copied cookie. The Microsoft sign-in keeps working as it does now. The Claude in Chrome extension has to be connected.
+3. **Browser login cookie.** A copied SSO cookie would let `curl` through the proxy, and the cookie expires within hours. Copying that session cookie around is a worse option than a token. Do not use it.
+
 ## Users
 
 | User | Can do | Credential |
