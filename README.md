@@ -231,7 +231,7 @@ Compare the reply with `eval/answer-key.md` after the session, and record it in 
 | :--- | :--- | :--- |
 | `admin` | Administer the controller, including the UI | `JENKINS_ADMIN_PASSWORD` |
 | `seed-builder` | Read and build `hwf-publicapp` only | `SEED_API_TOKEN`, used by the seed container |
-| `mcp-reader` | Read `hwf-publicapp` only | `MCP_READER_API_TOKEN`, used by the MCP container |
+| `mcp-reader` | Read `hwf-publicapp` only | `MCP_READER_USER` and `MCP_READER_API_TOKEN`, used by the MCP container |
 
 The API tokens must be `11` plus 32 hex characters. `.env.example` has local placeholders. They are the tokens for this disposable controller. `.env` is gitignored. The MCP container receives the reader token and not the seed token.
 

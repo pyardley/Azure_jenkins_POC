@@ -84,7 +84,7 @@ services:
         condition: service_healthy
     environment:
       JENKINS_URL: http://jenkins:8080
-      JENKINS_USER: mcp-reader
+      JENKINS_USER: ${MCP_READER_USER:-mcp-reader}
       JENKINS_API_TOKEN: ${MCP_READER_API_TOKEN:?set MCP_READER_API_TOKEN in .env}
       JENKINS_JOB: hwf-publicapp
       HOME: /tmp

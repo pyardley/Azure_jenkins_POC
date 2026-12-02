@@ -10,8 +10,8 @@ The client is `mcp-server/jenkins_client.py`. The tools are `mcp-server/server.p
 | :--- | :--- |
 | Base URL inside Compose | `http://jenkins:8080` |
 | Published on the host | `http://127.0.0.1:8081` |
-| User | `JENKINS_USER`, `mcp-reader` in this Compose file |
-| Credential | `JENKINS_API_TOKEN`, taken from `MCP_READER_API_TOKEN` in this Compose file |
+| User | `JENKINS_USER`, from `MCP_READER_USER` in `.env`. The default is `mcp-reader`. |
+| Credential | `JENKINS_API_TOKEN`, taken from `MCP_READER_API_TOKEN` in `.env` |
 | Auth | HTTP basic, user plus API token |
 | Timeout | 120 seconds |
 | Redirects | not followed |
@@ -22,8 +22,8 @@ The client is `mcp-server/jenkins_client.py`. The tools are `mcp-server/server.p
 
 Point the same client at a controller that is already running. The username does not have to be `mcp-reader`, and the token in `.env.example` belongs only to this disposable controller.
 
-1. Choose a user that already exists and set `JENKINS_USER` to that id.
-2. Create an API token for that user in Jenkins, under the user's Security settings. Set `JENKINS_API_TOKEN` to the value Jenkins shows once.
+1. Choose a user that already exists and set `MCP_READER_USER` in `.env` to that id. Compose passes it to the client as `JENKINS_USER`.
+2. Create an API token for that user in Jenkins, under the user's Security settings. Set `MCP_READER_API_TOKEN` in `.env` to the value Jenkins shows once.
 3. Give that user Overall/Read, and Job/Read on the one job. Job/Build is not used. The four tools GET the job, one build, its test report, and its console.
 4. Set `JENKINS_JOB` to the job name and `JENKINS_URL` to a base URL the MCP process can reach. The client requests `/job/<name>/...`. A job inside a folder, or a branch of a multibranch project, does not match that path.
 
