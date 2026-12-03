@@ -79,20 +79,17 @@ services:
       dockerfile: mcp-server/Dockerfile
     stdin_open: true
     tty: false
-    depends_on:
-      jenkins:
-        condition: service_healthy
     environment:
-      JENKINS_URL: http://jenkins:8080
-      JENKINS_USER: ${MCP_READER_USER:-mcp-reader}
-      JENKINS_API_TOKEN: ${MCP_READER_API_TOKEN:?set MCP_READER_API_TOKEN in .env}
-      JENKINS_JOB: hwf-publicapp
+      GITHUB_OWNER: pyardley
+      GITHUB_REPO: Jenkins_HwF_POC
+      GITHUB_REF: main
       HOME: /tmp
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
     volumes:
       - ./mcp-server/server.py:/app/server.py:ro
-      - ./mcp-server/jenkins_client.py:/app/jenkins_client.py:ro
+      - ./mcp-server/github_client.py:/app/github_client.py:ro
+      - ./mcp-server/bundle.py:/app/bundle.py:ro
       - ./mcp-server/check_acceptance.py:/app/check_acceptance.py:ro
       - ./pipeline/scripts/redact.py:/app/redact.py:ro
 

@@ -2,7 +2,7 @@
 
 A local Jenkins pipeline for [hmcts/hwf-publicapp](https://github.com/hmcts/hwf-publicapp) and a read-only MCP server. The pipeline is the fixture. The MCP is the thing under test. Chat answers "why did this fail, and what should I change?" by calling Jenkins, without a failure bundle.
 
-This follows `Jenkins_MCP_POC`. That project compared a pasted log, separate tool calls, and one pre-trimmed bundle. The separate calls are the pattern here: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. There is no `get_failure_bundle`.
+This follows `Jenkins_MCP_POC`. That project compared a pasted log, separate tool calls, and one pre-trimmed bundle. The separate calls are the pattern here: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. They read the bundles published in this GitHub repo. There is no `get_failure_bundle`, and the MCP does not call Jenkins.
 
 The host only needs Docker Desktop. The agent image contains Ruby 4.0.9, Node 22, Chromium, and commit `b1d15f83c0a9b08b1ef8d190b99a02ce600838e5` (`Keys tidy up`).
 
@@ -78,11 +78,11 @@ The expected cause and fix for each mode are in `eval/answer-key.md`. Ask with t
 docker compose run --rm -T mcp
 ```
 
-Open this repo in Cursor so Compose runs from the project directory. Jenkins must be up. The Cursor skill is `.cursor/skills/jenkins-from-tools/SKILL.md`.
+Open this repo in Cursor so Compose runs from the project directory. The MCP container calls GitHub, so Jenkins does not have to be running. The Cursor skill is `.cursor/skills/jenkins-from-tools/SKILL.md`.
 
 Claude Code uses the same server command from `.mcp.json` and the same diagnosis from `.claude/skills/jenkins-from-tools/SKILL.md`. The Mac steps are in the next section.
 
-The server exposes four tools: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. Every string is redacted before it reaches the model. Paths outside `job/hwf-publicapp` are refused. A feature-test console is longer than the 500-line cap, which is why the failing scenario has to come from the test report.
+The server exposes four tools: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. Each one reads `bundles/` on `pyardley/Jenkins_HwF_POC`. Every string is redacted before it reaches the model. Any other GitHub path is refused. A feature-test console is longer than the published 300-line tail, which is why the failing scenario has to come from the test report.
 
 There is no tool that starts a build. A person starts builds with `docker compose run --rm seed`, or from the Jenkins UI as `admin`.
 
@@ -214,22 +214,22 @@ In the Claude Code session:
 
 Use a build number from `eval/seeded-builds.txt`. The skill is also in the `/` menu under `jenkins-from-tools`. The three questions for each build are in `eval/questions.md`.
 
-The Claude skill tells the model to call only `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`, to report the fix, and not to edit the repo. It also tells the model not to read the pipeline, the answer key, or the app, and not to call Jenkins with `curl` or `docker`. That keeps the redaction check intact. If `/jenkins-from-tools` is missing, run `/reload-skills` or start `claude` again from this directory.
+The Claude skill tells the model to call only `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`, to report the fix, and not to edit the repo. It also tells the model not to read the pipeline, the answer key, the bundles, or the app, and not to call GitHub or Jenkins with `curl` or `docker`. That keeps the redaction check intact. If `/jenkins-from-tools` is missing, run `/reload-skills` or start `claude` again from this directory.
 
 Compare the reply with `eval/answer-key.md` after the session, and record it in `eval/scorecard.md`.
 
-### If the skill cannot see Jenkins
+### If the skill cannot see the builds
 
-- Docker Desktop is running, and `docker compose ps` shows `jenkins` healthy.
+- Docker Desktop is running. The MCP container does not need the Jenkins controller.
 - The session was started in the project root, not in a parent folder.
-- `/mcp` lists `jenkins` as connected. If it failed, reconnect it there. The usual cause is that `docker compose run` cannot reach the controller.
-- A new `.env` or a rebuilt controller needs `docker compose down -v` and a fresh `docker compose up` before the reader token matches. That also deletes the seeded builds, so seed again.
+- `/mcp` lists `jenkins` as connected. If it failed, reconnect it there. The usual cause is that the container cannot reach `raw.githubusercontent.com`.
+- A new seeded build is not visible until `py pipeline/scripts/publish_bundles.py` has rewritten `bundles/` and that commit is on `main`.
 
 ## Failure bundles on GitHub
 
 The job writes `build-summary.txt` after every build and archives it. That file is the failure bundle: build result, failure mode, runtime flags, and failing tests. The agent does not have the controller's console log, so the archived copy says the console was not available.
 
-`bundles/` in this repository is the copy to read from GitHub. Each `bundles/build-<number>.txt` adds the last 300 console lines, with the same redaction as the MCP tools. Refresh it from the local controller, then commit the directory:
+`bundles/` in this repository is the copy the MCP reads. Each `bundles/build-<number>.txt` adds the last 300 console lines, redacted before it is committed. Refresh it from the local controller, then commit the directory:
 
 ```powershell
 py pipeline/scripts/publish_bundles.py
@@ -251,9 +251,9 @@ The raw file is `https://raw.githubusercontent.com/pyardley/Jenkins_HwF_POC/main
 | :--- | :--- | :--- |
 | `admin` | Administer the controller, including the UI | `JENKINS_ADMIN_PASSWORD` |
 | `seed-builder` | Read and build `hwf-publicapp` only | `SEED_API_TOKEN`, used by the seed container |
-| `mcp-reader` | Read `hwf-publicapp` only | `MCP_READER_USER` and `MCP_READER_API_TOKEN`, used by the MCP container |
+| `mcp-reader` | Read `hwf-publicapp` only | `MCP_READER_USER` and `MCP_READER_API_TOKEN`, used by Postman and `publish_bundles.py`. The MCP does not use them |
 
-The API tokens must be `11` plus 32 hex characters. `.env.example` has local placeholders. They are the tokens for this disposable controller. `.env` is gitignored. The MCP container receives the reader token and not the seed token.
+The API tokens must be `11` plus 32 hex characters. `.env.example` has local placeholders. They are the tokens for this disposable controller. `.env` is gitignored. The MCP container does not receive either token.
 
 ## Checks
 
