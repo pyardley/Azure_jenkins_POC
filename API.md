@@ -106,9 +106,11 @@ The patterns cover the seeded decoy credential, the fixture token committed in t
 
 A refused path, an invalid repository setting, a non-integer build number, a network failure, or a GitHub status other than 200 is returned as `Error: ...` after redaction. The tool call itself still completes. A missing bundle is HTTP 404.
 
-## Jenkins API used to publish the bundles
+## Local Jenkins API
 
-`pipeline/scripts/publish_bundles.py` and the Postman collection still GET the local Jenkins job. The MCP does not. Those calls need a user with Overall/Read and Job/Read. `MCP_READER_PASSWORD` is only the Jenkins UI login. The publisher and Postman send `MCP_READER_USER` and `MCP_READER_API_TOKEN`.
+The diagnosis tools do not call Jenkins. `pipeline/scripts/publish_bundle.py` pushes the summary the job already wrote. It does not GET the job.
+
+The Postman collection still reads the local controller. Those calls need a user with Overall/Read and Job/Read. `MCP_READER_PASSWORD` is only the Jenkins UI login. Postman sends `MCP_READER_USER` and `MCP_READER_API_TOKEN`.
 
 | Setting | Value |
 | :--- | :--- |
@@ -124,4 +126,4 @@ GET /job/hwf-publicapp/<build>/testReport/api/json
 GET /job/hwf-publicapp/<build>/consoleText
 ```
 
-A missing test report is HTTP 404. The publisher records that as no failing tests. The console is kept to the last 300 lines, redacted, and written to `bundles/build-<number>.txt`.
+A missing test report is HTTP 404. The job's own summary records that as no failing tests. The console in that summary is the last 300 lines, redacted, in `bundles/build-<number>.txt`.

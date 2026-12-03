@@ -160,23 +160,6 @@ def junit_counts(junit_path):
     return passed, failed, skipped
 
 
-def failing_from_report(report):
-    found = []
-    for suite in report.get("suites") or []:
-        if not isinstance(suite, dict):
-            continue
-        for case in suite.get("cases") or []:
-            if not isinstance(case, dict):
-                continue
-            status = str(case.get("status") or "")
-            if status in ("PASSED", "SKIPPED", "FIXED"):
-                continue
-            label = "%s.%s" % (case.get("className") or "", case.get("name") or "")
-            message = clip(expectation_text(case.get("errorDetails") or "", case.get("errorStackTrace") or ""))
-            found.append("%s: %s" % (label, message) if message else label)
-    return found
-
-
 def runtime_flags(workspace):
     path = Path(workspace) / ".failure_env"
     if not path.is_file():
@@ -186,24 +169,6 @@ def runtime_flags(workspace):
         line = line.strip()
         if line and "=" in line:
             flags.append(line)
-    return flags
-
-
-def flags_from_console(text):
-    lines = (text or "").splitlines()
-    flags = []
-    for index, line in enumerate(lines):
-        if line.strip() != "runtime_flags:":
-            continue
-        found = []
-        for nxt in lines[index + 1:index + 8]:
-            if nxt.startswith("+ "):
-                value = nxt[2:].strip()
-                if value and value != "none":
-                    found.append(value)
-            elif nxt.startswith("---"):
-                break
-        flags = found
     return flags
 
 

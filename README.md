@@ -1,6 +1,6 @@
 # Help with Fees Jenkins proof of concept
 
-A local Jenkins pipeline for [hmcts/hwf-publicapp](https://github.com/hmcts/hwf-publicapp) and a read-only MCP server. The pipeline is the fixture. The MCP is the thing under test. Chat answers "why did this fail, and what should I change?" by calling Jenkins, without a failure bundle.
+A local Jenkins pipeline for [hmcts/hwf-publicapp](https://github.com/hmcts/hwf-publicapp) and a read-only MCP server. The pipeline is the fixture. The MCP is the thing under test. After each build the job writes a redacted summary. Chat answers "why did this fail, and what should I change?" by reading that summary. The MCP does not call Jenkins.
 
 This follows `Jenkins_MCP_POC`. That project compared a pasted log, separate tool calls, and one pre-trimmed bundle. The separate calls are the pattern here: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. They read the bundles published in this GitHub repo. There is no `get_failure_bundle`, and the MCP does not call Jenkins.
 
@@ -219,7 +219,7 @@ Compare the reply with `eval/answer-key.md` after the session, and record it in 
 - Docker Desktop is running. The MCP container does not need the Jenkins controller.
 - The session was started in the project root, not in a parent folder.
 - `/mcp` lists `jenkins` as connected. If it failed, reconnect it there. The usual cause is that the container cannot reach `raw.githubusercontent.com`.
-- A new seeded build is not visible until `py pipeline/scripts/publish_bundles.py` has rewritten `bundles/` and that commit is on `main`.
+- A new seeded build is not visible until its archived `build-summary.txt` has been copied to `bundles/build-<number>.txt`, the row has been added to `bundles/README.md`, and that commit is on `main`.
 
 ## Failure bundles on GitHub
 
@@ -227,13 +227,9 @@ The job writes `build-summary.txt` after every build and archives it. The same `
 
 GitHub publishing is off on this controller. `pipeline/bundle-target.env` sets `PUBLISH_FAILURE_BUNDLE=false` and `BUNDLE_GITHUB_REPO`. Change that repository name to choose where a published bundle goes. Set the flag to true, and provide `BUNDLE_GITHUB_TOKEN` as a secret, on the controller that should push. A job environment variable overrides the file. This controller does not set the token.
 
-The MCP reads whichever repository, branch, and directory `pipeline/bundle-target.env` names. The current file points at `bundles/` in this repository. Each `bundles/build-<number>.txt` was copied from the local controller. Refresh it, then commit the directory:
+The MCP reads whichever repository, branch, and directory `pipeline/bundle-target.env` names. The current file points at `bundles/` in this repository. Each `bundles/build-<number>.txt` is a copy of the archived `build-summary.txt` from that build. Copy the new artifact into `bundles/`, add its row to `bundles/README.md`, and commit the directory.
 
-```powershell
-py pipeline/scripts/publish_bundles.py
-```
-
-The raw file is `https://raw.githubusercontent.com/pyardley/Jenkins_HwF_POC/main/bundles/build-10.txt`. No Jenkins login and no App Proxy.
+The raw file is `https://raw.githubusercontent.com/pyardley/Jenkins_HwF_POC/main/bundles/build-<number>.txt`. No Jenkins login and no App Proxy.
 
 ## Production Jenkins
 
@@ -249,7 +245,7 @@ The raw file is `https://raw.githubusercontent.com/pyardley/Jenkins_HwF_POC/main
 | :--- | :--- | :--- |
 | `admin` | Administer the controller, including the UI | `JENKINS_ADMIN_PASSWORD` |
 | `seed-builder` | Read and build `hwf-publicapp` only | `SEED_API_TOKEN`, used by the seed container |
-| `mcp-reader` | Read `hwf-publicapp` only | `MCP_READER_USER` and `MCP_READER_API_TOKEN`, used by Postman and `publish_bundles.py`. The MCP does not use them |
+| `mcp-reader` | Read `hwf-publicapp` only | `MCP_READER_USER` and `MCP_READER_API_TOKEN`, used by Postman and the reader check. The MCP does not use them |
 
 The API tokens must be `11` plus 32 hex characters. `.env.example` has local placeholders. They are the tokens for this disposable controller. `.env` is gitignored. The MCP container does not receive either token.
 
