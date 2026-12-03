@@ -1,7 +1,13 @@
-"""Read-only client for the failure bundles published in this GitHub repo."""
+"""Read-only client for the failure bundles named in pipeline/bundle-target.env.
+
+BUNDLE_GITHUB_REPO, BUNDLE_GITHUB_BRANCH, and BUNDLE_GITHUB_DIR come from the
+environment when set, and otherwise from that file. The same names are what
+publish_bundle.py uses.
+"""
 
 import os
 import re
+from pathlib import Path
 
 import httpx
 
@@ -10,31 +16,68 @@ class GitHubClientError(Exception):
     pass
 
 
-OWNER = os.environ.get("GITHUB_OWNER", "pyardley")
-REPO = os.environ.get("GITHUB_REPO", "Jenkins_HwF_POC")
-REF = os.environ.get("GITHUB_REF", "main")
 HOST = "raw.githubusercontent.com"
-
-_NAME = re.compile(r"[A-Za-z0-9_.-]+")
+_REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_REF = re.compile(r"^[A-Za-z0-9_./-]+$")
 _FILE = re.compile(r"README\.md|build-[1-9]\d*\.txt")
 
 
-def _settings():
-    if not (_NAME.fullmatch(OWNER) and _NAME.fullmatch(REPO) and _NAME.fullmatch(REF)):
-        raise GitHubClientError("GitHub repository settings are invalid.")
-    return OWNER, REPO, REF
+def load_target_file():
+    candidates = []
+    override = os.environ.get("BUNDLE_TARGET_FILE", "").strip()
+    if override:
+        candidates.append(Path(override))
+    here = Path(__file__).resolve().parent
+    candidates.append(here / "bundle-target.env")
+    candidates.append(here.parent / "pipeline" / "bundle-target.env")
+    values = {}
+    for path in candidates:
+        if not path.is_file():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#") or "=" not in stripped:
+                continue
+            key, value = stripped.split("=", 1)
+            values[key.strip()] = value.strip()
+        return values
+    return values
+
+
+def setting(values, name, default=""):
+    env = os.environ.get(name)
+    if env is not None and env.strip() != "":
+        return env.strip()
+    if values.get(name, "").strip() != "":
+        return values[name].strip()
+    return default
+
+
+def target():
+    values = load_target_file()
+    repo = setting(values, "BUNDLE_GITHUB_REPO")
+    branch = setting(values, "BUNDLE_GITHUB_BRANCH", "main")
+    directory = setting(values, "BUNDLE_GITHUB_DIR", "bundles").strip("/")
+    if _REPO.fullmatch(repo) is None:
+        raise GitHubClientError("BUNDLE_GITHUB_REPO must be owner/name")
+    if _REF.fullmatch(branch) is None or ".." in branch:
+        raise GitHubClientError("BUNDLE_GITHUB_BRANCH is invalid")
+    if not directory or ".." in directory or directory.startswith("/") or "\\" in directory:
+        raise GitHubClientError("BUNDLE_GITHUB_DIR is invalid")
+    owner, name = repo.split("/", 1)
+    return owner, name, branch, directory
 
 
 def bundle_path(name):
-    owner, repo, ref = _settings()
+    owner, repo, ref, directory = target()
     if not isinstance(name, str) or _FILE.fullmatch(name) is None:
         raise GitHubClientError("Refused. This server only reads published build bundles.")
-    return "/%s/%s/%s/bundles/%s" % (owner, repo, ref, name)
+    return "/%s/%s/%s/%s/%s" % (owner, repo, ref, directory, name)
 
 
 def assert_allowed_path(path):
-    owner, repo, ref = _settings()
-    prefix = "/%s/%s/%s/bundles/" % (owner, repo, ref)
+    owner, repo, ref, directory = target()
+    prefix = "/%s/%s/%s/%s/" % (owner, repo, ref, directory)
     if not isinstance(path, str) or not path.startswith("/") or ".." in path or "\\" in path:
         raise GitHubClientError("Refused. This server only reads published build bundles.")
     if not path.startswith(prefix) or _FILE.fullmatch(path[len(prefix):]) is None:
@@ -43,7 +86,7 @@ def assert_allowed_path(path):
 
 class GitHubClient:
     def __init__(self):
-        _settings()
+        target()
         self._cache = {}
         self._client = httpx.Client(
             base_url="https://%s" % HOST,
@@ -64,12 +107,13 @@ class GitHubClient:
             response = self._client.get(path)
         except httpx.HTTPError as exc:
             raise GitHubClientError("Could not reach GitHub: %s" % exc) from exc
+        directory = target()[3]
         if response.status_code == 404:
-            raise GitHubClientError("GitHub returned HTTP 404 for bundles/%s." % name)
+            raise GitHubClientError("GitHub returned HTTP 404 for %s/%s." % (directory, name))
         if response.status_code != 200:
-            raise GitHubClientError("GitHub returned HTTP %s for bundles/%s." % (response.status_code, name))
+            raise GitHubClientError("GitHub returned HTTP %s for %s/%s." % (response.status_code, directory, name))
         if "text/html" in response.headers.get("content-type", ""):
-            raise GitHubClientError("GitHub returned HTML for bundles/%s." % name)
+            raise GitHubClientError("GitHub returned HTML for %s/%s." % (directory, name))
         text = response.text
         if len(text) > 2_000_000:
             text = text[-2_000_000:]
@@ -77,5 +121,5 @@ class GitHubClient:
         return text
 
     def source(self, name):
-        owner, repo, ref = _settings()
-        return "https://%s/%s/%s/%s/bundles/%s" % (HOST, owner, repo, ref, name)
+        owner, repo, ref, directory = target()
+        return "https://%s/%s/%s/%s/%s/%s" % (HOST, owner, repo, ref, directory, name)

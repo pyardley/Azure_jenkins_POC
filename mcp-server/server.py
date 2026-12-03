@@ -19,7 +19,7 @@ from github_client import GitHubClient, GitHubClientError
 from redact import redact
 
 INSTRUCTIONS = """
-You are reading published hwf-publicapp build bundles from GitHub through separate read-only tools.
+You are reading published hwf-publicapp build bundles from the GitHub repository, branch, and directory in pipeline/bundle-target.env. The tools are separate and read-only.
 You cannot start, stop, or change a build. If asked to rerun a job, say a person has to start it.
 This server does not call Jenkins and does not have get_failure_bundle.
 

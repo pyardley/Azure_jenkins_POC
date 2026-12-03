@@ -9,23 +9,25 @@ The client is `mcp-server/github_client.py`. The bundle text is split by `mcp-se
 | Setting | Value |
 | :--- | :--- |
 | Host | `https://raw.githubusercontent.com` |
-| Repository | `GITHUB_OWNER` / `GITHUB_REPO`, default `pyardley/Jenkins_HwF_POC` |
-| Branch | `GITHUB_REF`, default `main` |
-| Files | `bundles/README.md` and `bundles/build-<number>.txt` |
+| Repository | `BUNDLE_GITHUB_REPO` in `pipeline/bundle-target.env` |
+| Branch | `BUNDLE_GITHUB_BRANCH` in that file |
+| Directory | `BUNDLE_GITHUB_DIR` in that file |
 | Auth | none. The repository is public |
 | Timeout | 60 seconds |
 | Redirects | not followed |
 
-Compose sets the three `GITHUB_*` values on the `mcp` service. A Jenkins user and API token are not sent.
+The file currently names `pyardley/Jenkins_HwF_POC`, branch `main`, directory `bundles`. A non-empty environment variable with the same name overrides the file. The MCP container mounts that file and does not send a Jenkins user or API token.
 
 ## Allowed paths
 
 A path is refused unless it is one of these files on that host, owner, repository, and branch:
 
 ```text
-/pyardley/Jenkins_HwF_POC/main/bundles/README.md
-/pyardley/Jenkins_HwF_POC/main/bundles/build-<number>.txt
+/<BUNDLE_GITHUB_REPO>/<BUNDLE_GITHUB_BRANCH>/<BUNDLE_GITHUB_DIR>/README.md
+/<BUNDLE_GITHUB_REPO>/<BUNDLE_GITHUB_BRANCH>/<BUNDLE_GITHUB_DIR>/build-<number>.txt
 ```
+
+With the current file, those paths are `/pyardley/Jenkins_HwF_POC/main/bundles/README.md` and `/pyardley/Jenkins_HwF_POC/main/bundles/build-<number>.txt`.
 
 `<number>` is an integer of at least 1. `/script`, the Jenkins job API, another repository, a path that does not start with `/`, and any path containing `..` or `\` are refused before the request is sent. A 200 response whose content type is HTML is also refused.
 
@@ -36,7 +38,7 @@ A path is refused unless it is one of these files on that host, owner, repositor
 | | |
 | :--- | :--- |
 | Argument | `limit`, integer, default 10, cap 20. A value below 1 uses the default. |
-| GitHub | `GET /pyardley/Jenkins_HwF_POC/main/bundles/README.md` |
+| GitHub | `GET /<owner>/<repo>/<branch>/<directory>/README.md` |
 
 One line per row in that index, newest first:
 
@@ -51,7 +53,7 @@ The published file has no Jenkins timestamp, so the field is `unknown`. An empty
 | | |
 | :--- | :--- |
 | Argument | `build_number`, integer, at least 1 |
-| GitHub | `GET /pyardley/Jenkins_HwF_POC/main/bundles/build-<number>.txt` |
+| GitHub | `GET /<owner>/<repo>/<branch>/<directory>/build-<number>.txt` |
 
 The text lists the result, `FAILURE_MODE`, and any runtime flags from the bundle header. Duration, timestamp, culprits, `HWF_REF`, and the change set are not in the file. Those fields say `not recorded` or `not recorded in the GitHub bundle`. Do not fill them in from memory.
 

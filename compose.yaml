@@ -80,9 +80,6 @@ services:
     stdin_open: true
     tty: false
     environment:
-      GITHUB_OWNER: pyardley
-      GITHUB_REPO: Jenkins_HwF_POC
-      GITHUB_REF: main
       HOME: /tmp
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
@@ -92,6 +89,7 @@ services:
       - ./mcp-server/bundle.py:/app/bundle.py:ro
       - ./mcp-server/check_acceptance.py:/app/check_acceptance.py:ro
       - ./pipeline/scripts/redact.py:/app/redact.py:ro
+      - ./pipeline/bundle-target.env:/app/bundle-target.env:ro
 
 volumes:
   jenkins_home:

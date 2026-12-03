@@ -78,7 +78,7 @@ Open this repo in Cursor so Compose runs from the project directory. The MCP con
 
 Claude Code uses the same server command from `.mcp.json` and the same diagnosis from `.claude/skills/jenkins-from-tools/SKILL.md`. The Mac steps are in the next section.
 
-The server exposes four tools: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. Each one reads `bundles/` on `pyardley/Jenkins_HwF_POC`. Every string is redacted before it reaches the model. Any other GitHub path is refused. A feature-test console is longer than the published 300-line tail, which is why the failing scenario has to come from the test report.
+The server exposes four tools: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. Each one reads the GitHub files named by `pipeline/bundle-target.env`. Every string is redacted before it reaches the model. Any other GitHub path is refused. A feature-test console is longer than the published 300-line tail, which is why the failing scenario has to come from the test report.
 
 There is no tool that starts a build. A person starts builds with `docker compose run --rm seed`, or from the Jenkins UI as `admin`.
 
@@ -227,7 +227,7 @@ The job writes `build-summary.txt` after every build and archives it. The same `
 
 GitHub publishing is off on this controller. `pipeline/bundle-target.env` sets `PUBLISH_FAILURE_BUNDLE=false` and `BUNDLE_GITHUB_REPO`. Change that repository name to choose where a published bundle goes. Set the flag to true, and provide `BUNDLE_GITHUB_TOKEN` as a secret, on the controller that should push. A job environment variable overrides the file. This controller does not set the token.
 
-`bundles/` in this repository is the copy the MCP reads. Each `bundles/build-<number>.txt` was published by hand from the local controller. Refresh it, then commit the directory:
+The MCP reads whichever repository, branch, and directory `pipeline/bundle-target.env` names. The current file points at `bundles/` in this repository. Each `bundles/build-<number>.txt` was copied from the local controller. Refresh it, then commit the directory:
 
 ```powershell
 py pipeline/scripts/publish_bundles.py
