@@ -1,8 +1,17 @@
 """Path allow-list checks. No GitHub connection."""
 
 import os
+import tempfile
 
-from github_client import GitHubClientError, assert_allowed_path, bundle_path, target
+from github_client import (
+    GitHubClientError,
+    assert_allowed_path,
+    auth_headers,
+    bundle_path,
+    public_error,
+    read_token,
+    target,
+)
 
 
 def refuses(path):
@@ -39,5 +48,30 @@ except GitHubClientError:
 else:
     raise SystemExit("accepted a bundle directory containing ..")
 del os.environ["BUNDLE_GITHUB_DIR"]
+
+os.environ.pop("BUNDLE_GITHUB_READ_TOKEN", None)
+if read_token() != "" or "Authorization" in auth_headers():
+    raise SystemExit("anonymous read sent a token")
+
+token_file = tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False)
+token_file.write("BUNDLE_GITHUB_READ_TOKEN=from-the-target-file\n")
+token_file.close()
+os.environ["BUNDLE_TARGET_FILE"] = token_file.name
+try:
+    if read_token() != "":
+        raise SystemExit("read token was taken from the target file")
+finally:
+    del os.environ["BUNDLE_TARGET_FILE"]
+    os.unlink(token_file.name)
+
+os.environ["BUNDLE_GITHUB_READ_TOKEN"] = "read-token-for-test"
+if auth_headers().get("Authorization") != "Bearer read-token-for-test":
+    raise SystemExit("read token was not sent as a Bearer header")
+hidden = public_error("failed while using read-token-for-test")
+if "read-token-for-test" in hidden or "[REDACTED]" not in hidden:
+    raise SystemExit("read token leaked into an error")
+del os.environ["BUNDLE_GITHUB_READ_TOKEN"]
+if "Authorization" in auth_headers():
+    raise SystemExit("clearing the read token left the header in place")
 
 print("path checks passed")

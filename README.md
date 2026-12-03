@@ -80,6 +80,8 @@ Claude Code uses the same server command from `.mcp.json` and the same diagnosis
 
 The server exposes four tools: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. Each one reads the GitHub files named by `pipeline/bundle-target.env`. Every string is redacted before it reaches the model. Any other GitHub path is refused. A feature-test console is longer than the published 300-line tail, which is why the failing scenario has to come from the test report.
 
+The current target is a public repository, so `BUNDLE_GITHUB_READ_TOKEN` stays empty and the request is anonymous. Set that variable when the target repository is private. The token needs Contents read on that repository. The public repository continues to work with the variable empty.
+
 There is no tool that starts a build. A person starts builds with `docker compose run --rm seed`, or from the Jenkins UI as `admin`.
 
 ## Use Claude Code on a Mac

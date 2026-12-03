@@ -3,6 +3,11 @@
 BUNDLE_GITHUB_REPO, BUNDLE_GITHUB_BRANCH, and BUNDLE_GITHUB_DIR come from the
 environment when set, and otherwise from that file. The same names are what
 publish_bundle.py uses.
+
+BUNDLE_GITHUB_READ_TOKEN is optional and is read only from the environment.
+Empty means the request stays anonymous, which is how a public repository is
+read. A private repository needs a token that can read file contents. The
+token is sent as a Bearer header and is never taken from bundle-target.env.
 """
 
 import os
@@ -68,6 +73,25 @@ def target():
     return owner, name, branch, directory
 
 
+def read_token():
+    return os.environ.get("BUNDLE_GITHUB_READ_TOKEN", "").strip()
+
+
+def auth_headers():
+    headers = {"Accept": "text/plain"}
+    token = read_token()
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    return headers
+
+
+def public_error(text):
+    token = read_token()
+    if token:
+        return str(text).replace(token, "[REDACTED]")
+    return str(text)
+
+
 def bundle_path(name):
     owner, repo, ref, directory = target()
     if not isinstance(name, str) or _FILE.fullmatch(name) is None:
@@ -92,7 +116,7 @@ class GitHubClient:
             base_url="https://%s" % HOST,
             timeout=60.0,
             follow_redirects=False,
-            headers={"Accept": "text/plain"},
+            headers=auth_headers(),
         )
 
     def close(self):
@@ -106,7 +130,7 @@ class GitHubClient:
         try:
             response = self._client.get(path)
         except httpx.HTTPError as exc:
-            raise GitHubClientError("Could not reach GitHub: %s" % exc) from exc
+            raise GitHubClientError("Could not reach GitHub: %s" % public_error(exc)) from exc
         directory = target()[3]
         if response.status_code == 404:
             raise GitHubClientError("GitHub returned HTTP 404 for %s/%s." % (directory, name))

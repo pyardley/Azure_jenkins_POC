@@ -12,11 +12,13 @@ The client is `mcp-server/github_client.py`. The bundle text is split by `mcp-se
 | Repository | `BUNDLE_GITHUB_REPO` in `pipeline/bundle-target.env` |
 | Branch | `BUNDLE_GITHUB_BRANCH` in that file |
 | Directory | `BUNDLE_GITHUB_DIR` in that file |
-| Auth | none. The repository is public |
+| Auth | none when `BUNDLE_GITHUB_READ_TOKEN` is empty. A non-empty value is sent as `Authorization: Bearer` on the same host |
 | Timeout | 60 seconds |
 | Redirects | not followed |
 
 The file currently names `pyardley/Jenkins_HwF_POC`, branch `main`, directory `bundles`. A non-empty environment variable with the same name overrides the file. The MCP container mounts that file and does not send a Jenkins user or API token.
+
+Leave `BUNDLE_GITHUB_READ_TOKEN` empty for this public repository. The request then stays anonymous, as it does now. Set it, in `.env` or the MCP service environment, when `BUNDLE_GITHUB_REPO` names a private repository. The token needs Contents read on that repository. It is not read from `bundle-target.env`, and it is a different value from the Jenkins `BUNDLE_GITHUB_TOKEN` used to publish. A private file requested with no token comes back as HTTP 404.
 
 ## Allowed paths
 

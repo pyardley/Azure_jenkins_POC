@@ -24,6 +24,8 @@ The agent needs Python 3. The scripts use the standard library only. No extra pa
 
 `BUNDLE_GITHUB_TOKEN` is a Jenkins secret. It is not stored in `bundle-target.env`. Leave `PUBLISH_FAILURE_BUNDLE` false until that secret and the private repository are in place. With the flag false, the script keeps the summary as a Jenkins artifact and does not call GitHub.
 
+The MCP reads a private repository with a separate `BUNDLE_GITHUB_READ_TOKEN` in its own environment. An empty value leaves the public repository on an anonymous request. That read token is not one of the files above.
+
 ## Post step
 
 Run this on the agent, in the job workspace, after the tests have finished. Jenkins already sets `BUILD_NUMBER`. `WORKSPACE` defaults to the current directory.

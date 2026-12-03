@@ -83,6 +83,7 @@ services:
       HOME: /tmp
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
+      BUNDLE_GITHUB_READ_TOKEN: ${BUNDLE_GITHUB_READ_TOKEN:-}
     volumes:
       - ./mcp-server/server.py:/app/server.py:ro
       - ./mcp-server/github_client.py:/app/github_client.py:ro
