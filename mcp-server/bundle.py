@@ -81,11 +81,33 @@ def format_list(rows):
     return "\n".join(lines)
 
 
+def change_fields(text):
+    found = {}
+    for line in section(text, "# Change set"):
+        if line.startswith("change_set:"):
+            return {}
+        if ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        if key in ("repository", "revision", "branch"):
+            found[key] = value.strip()
+    return found
+
+
+def stage_rows(text):
+    rows = []
+    for line in section(text, "# Stages"):
+        if line.startswith("- ") and line.strip() != "- not recorded":
+            rows.append(line[2:].strip())
+    return rows
+
+
 def format_build(text, source):
     fields = header_fields(text)
     number = fields.get("build", "unknown")
     result = fields.get("result", "unknown")
     mode = fields.get("failure_mode", "unknown")
+    change = change_fields(text)
     lines = [
         "number: %s" % number,
         "result: %s" % result,
@@ -95,12 +117,26 @@ def format_build(text, source):
         "source: %s" % source,
         "parameters:",
         "- FAILURE_MODE=%s" % mode,
-        "- HWF_REF=not recorded in the GitHub bundle",
+        "- HWF_REF=%s" % (change.get("revision") or "not recorded in the GitHub bundle"),
         "culprits: not recorded",
         "change_set:",
-        "- not recorded in the GitHub bundle",
-        "runtime_flags:",
     ]
+    if change.get("revision") or change.get("repository"):
+        lines.append("- %s %s %s" % (
+            change.get("revision", "not recorded"),
+            change.get("branch", "not recorded"),
+            change.get("repository", "not recorded"),
+        ))
+    else:
+        lines.append("- not recorded in the GitHub bundle")
+    lines.append("stages:")
+    stages = stage_rows(text)
+    if stages:
+        for row in stages:
+            lines.append("- " + row)
+    else:
+        lines.append("- not recorded")
+    lines.append("runtime_flags:")
     flags = runtime_flags(text)
     if flags:
         for flag in flags:
@@ -110,15 +146,23 @@ def format_build(text, source):
     return "\n".join(lines)
 
 
+def count_field(text, name):
+    prefix = name + ":"
+    for line in section(text, "# Failing tests"):
+        if line.startswith(prefix):
+            return line.split(":", 1)[1].strip()
+    return None
+
+
 def format_tests(text, number):
     fields = header_fields(text)
     result = fields.get("result", "unknown")
     items = failing_tests(text)
     lines = [
         "build: %s" % number,
-        "pass: unknown",
-        "fail: %s" % len(items),
-        "skip: unknown",
+        "pass: %s" % (count_field(text, "pass") or "unknown"),
+        "fail: %s" % (count_field(text, "fail") if count_field(text, "fail") is not None else len(items)),
+        "skip: %s" % (count_field(text, "skip") or "unknown"),
         "failed_cases:",
     ]
     if not items:
@@ -143,5 +187,9 @@ def _split_case(item):
 
 def format_console(text, number, count):
     kept = console_lines(text)[-count:]
-    header = "build: %s\nlines: %s\n---" % (number, len(kept))
-    return header + "\n" + "\n".join(kept)
+    parts = ["build: %s" % number, "lines: %s" % len(kept), "---", "\n".join(kept)]
+    pods = section(text, "# Pod logs")
+    if pods and pods != ["pod_logs: none"]:
+        parts.extend(["", "# Pod logs"])
+        parts.extend(pods)
+    return "\n".join(parts)

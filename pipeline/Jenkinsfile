@@ -1,6 +1,7 @@
-// Local stand-in for the HMCTS ruby pipeline. The shared Infrastructure
-// library is not loaded. Stages follow Jenkinsfile_CNP and lib/tasks/test.rake:
-// install and boot, RSpec then RuboCop, then the functional Cucumber run.
+// Local stand-in for the HMCTS staff-app pipeline. Stage names match the
+// master stage view. ACR, image promotion, AKS, Helm, and branch sync do not
+// run here. The failure-bundle post step is the same command a production job
+// can call. GitHub publishing is controlled by pipeline/bundle-target.env.
 pipeline {
     agent { label 'hwf' }
     options {
@@ -21,6 +22,7 @@ pipeline {
         CHROME_BIN = '/usr/local/bin/google-chrome'
         CHROMEDRIVER_BIN = '/usr/local/bin/chromedriver'
         PATH = '/opt/node/bin:/usr/local/bundle/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+        BUNDLE_SCRIPT_DIR = '/workspace/pipeline/scripts'
         SEED_API_TOKEN = ''
         MCP_READER_API_TOKEN = ''
         JENKINS_ADMIN_PASSWORD = ''
@@ -44,17 +46,20 @@ pipeline {
             steps {
                 sh '''#!/bin/bash
 set -euo pipefail
+: > pipeline-log.txt
+: > stage-results.txt
+rm -f git-metadata.txt failure-mode.txt
 source /workspace/pipeline/scripts/ci.sh
-checkout_app
+run_logged "Checkout" checkout_and_prepare
 '''
             }
         }
-        stage('Prepare') {
+        stage('ACR Migration Check') {
             steps {
                 sh '''#!/bin/bash
 set -euo pipefail
 source /workspace/pipeline/scripts/ci.sh
-prepare
+run_logged "ACR Migration Check" note "no ACR registry on this controller"
 '''
             }
         }
@@ -63,25 +68,88 @@ prepare
                 sh '''#!/bin/bash
 set -euo pipefail
 source /workspace/pipeline/scripts/ci.sh
-run_build
+run_logged "Build" run_build
 '''
             }
         }
-        stage('Unit test') {
+        stage('Static checks / Container build') {
             steps {
                 sh '''#!/bin/bash
 set -euo pipefail
 source /workspace/pipeline/scripts/ci.sh
-run_unit
+run_logged "Static checks / Container build" run_static_checks
 '''
             }
         }
-        stage('Feature test') {
+        stage('Promote Docker Image') {
             steps {
                 sh '''#!/bin/bash
 set -euo pipefail
 source /workspace/pipeline/scripts/ci.sh
-run_features
+run_logged "Promote Docker Image" note "no image registry on this controller"
+'''
+            }
+        }
+        stage('AKS deploy - aat') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+run_logged "AKS deploy - aat" note "no AKS cluster on this controller"
+'''
+            }
+        }
+        stage('Smoke Test - AKS aat') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+run_logged "Smoke Test - AKS aat" run_smoke
+'''
+            }
+        }
+        stage('Functional Test - aat') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+run_logged "Functional Test - aat" run_features
+'''
+            }
+        }
+        stage('Uninstall Helm Release - aat') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+run_logged "Uninstall Helm Release - aat" note "no Helm release on this controller"
+'''
+            }
+        }
+        stage('Publish Helm chart') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+run_logged "Publish Helm chart" note "no Helm chart is published from this controller"
+'''
+            }
+        }
+        stage('prod build promotion') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+run_logged "prod build promotion" note "no production promotion from this controller"
+'''
+            }
+        }
+        stage('Sync Branches with Master') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+source /workspace/pipeline/scripts/ci.sh
+run_logged "Sync Branches with Master" note "no branch sync from this controller"
 '''
             }
         }
@@ -100,7 +168,7 @@ if [[ -z "$found" ]]; then
 fi
 '''
             junit allowEmptyResults: true, testResults: 'tmp/test/**/*.xml'
-            sh "python3 /workspace/pipeline/scripts/write_summary.py --build-number '${BUILD_NUMBER}' --result '${currentBuild.currentResult}' --failure-mode '${params.FAILURE_MODE}' --junit '${WORKSPACE}/tmp/test' --workspace '${WORKSPACE}' --output '${WORKSPACE}/build-summary.txt'"
+            sh "export BUILD_RESULT='${currentBuild.currentResult}'; bash /workspace/pipeline/scripts/bundle-post.sh"
             archiveArtifacts artifacts: 'build-summary.txt'
         }
     }

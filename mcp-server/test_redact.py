@@ -31,6 +31,9 @@ expect(hidden, "[REDACTED]", token)
 url = redact("DATABASE_URL=postgres://hwf:hwf-secret-password@postgres:5432/hwf_test")
 expect(url, "postgres://hwf:[REDACTED]@postgres:5432/hwf_test", "hwf-secret-password")
 
+github = redact("token ghp_abcdefghijklmnopqrstuvwxyz0123456789")
+expect(github, "[REDACTED]", "ghp_")
+
 submission = redact("SUBMISSION_TOKEN=" + FIXTURE_TOKEN)
 expect(submission, "SUBMISSION_TOKEN=[REDACTED]", FIXTURE_TOKEN)
 

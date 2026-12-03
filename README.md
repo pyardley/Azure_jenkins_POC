@@ -8,19 +8,15 @@ The host only needs Docker Desktop. The agent image contains Ruby 4.0.9, Node 22
 
 ## What the job runs
 
-One job, `hwf-publicapp`, on a single Ruby agent. The controller has no executors. The stages follow `Jenkinsfile_CNP` and `lib/tasks/test.rake` without the HMCTS shared library:
+One job, `hwf-publicapp`, on a single Ruby agent. The controller has no executors. The stage names match the staff-app master view. Checkout also applies `FAILURE_MODE` on this controller. Build checks the bundle, installs the locked Node dependencies, builds CSS and JS, and boots Rails. Static checks / Container build runs `rspec -t ~smoke` with JUnit at `tmp/test/rspec.xml`, then RuboCop, and does not build an image. A red RSpec run does not start RuboCop. Smoke Test - AKS aat writes a local pod log and a passing smoke result. Functional Test - aat runs Cucumber in the agent, with JUnit under `tmp/test/cucumber-functional` and a local functional pod log.
 
-1. **Checkout** copies the pinned tree.
-2. **Prepare** applies `FAILURE_MODE`.
-3. **Build** checks the bundle, installs the locked Node dependencies, builds CSS and JS, and boots Rails.
-4. **Unit test** runs `rspec -t ~smoke` with JUnit at `tmp/test/rspec.xml`, then RuboCop. A red RSpec run does not start RuboCop.
-5. **Feature test** runs Cucumber with the pretty formatter and JUnit under `tmp/test/cucumber-functional`.
+ACR Migration Check, Promote Docker Image, AKS deploy - aat, Uninstall Helm Release - aat, Publish Helm chart, prod build promotion, and Sync Branches with Master are local stand-ins. Each one records success and does not talk to a registry, a cluster, or Helm.
 
-The feature run is the functional suite: every feature except `@accessibility` (the rake task already skips those), `@wip` (the default profile in `config/cucumber.yml`), and `@cross-service` (that scenario drives the staff app). `@javascript` scenarios use the Chromium in the agent image. `@zap` scenarios stay on the rack driver because `ZAP_SCAN` is not set.
+The functional suite is every feature except `@accessibility` (the rake task already skips those), `@wip` (the default profile in `config/cucumber.yml`), and `@cross-service` (that scenario drives the staff app). `@javascript` scenarios use the Chromium in the agent image. `@zap` scenarios stay on the rack driver because `ZAP_SCAN` is not set.
 
-A failed stage stops the build. `rspec_failure`, `flaky`, `compile_error`, and `missing_config` do not reach Feature test. `none`, `cucumber_failure`, and `buried_error` run every feature.
+A failed stage stops the build. `rspec_failure`, `flaky`, `compile_error`, and `missing_config` do not reach Functional Test - aat. `none`, `cucumber_failure`, and `buried_error` run every feature.
 
-Compared with the deployed pipeline, this job does not push an image, log in to ACR, start ZAP, or run smoke tests against a deployed host. Gems and `node_modules` are cached in the agent image so the Build stage is the same commands without a cold install. Coverage is off. Cucumber is not published to cucumber.io.
+Gems and `node_modules` are cached in the agent image so the Build stage is the same commands without a cold install. Coverage is off. Cucumber is not published to cucumber.io.
 
 ## Start
 
@@ -227,9 +223,11 @@ Compare the reply with `eval/answer-key.md` after the session, and record it in 
 
 ## Failure bundles on GitHub
 
-The job writes `build-summary.txt` after every build and archives it. That file is the failure bundle: build result, failure mode, runtime flags, and failing tests. The agent does not have the controller's console log, so the archived copy says the console was not available.
+The job writes `build-summary.txt` after every build and archives it. The same `pipeline/scripts/bundle-post.sh` command is what a production job runs. The file records the result, any failure mode, the git revision, each stage result, runtime flags, JUnit counts and failures, the smoke and functional pod logs, and the last 300 lines of the agent pipeline log.
 
-`bundles/` in this repository is the copy the MCP reads. Each `bundles/build-<number>.txt` adds the last 300 console lines, redacted before it is committed. Refresh it from the local controller, then commit the directory:
+GitHub publishing is off on this controller. `pipeline/bundle-target.env` sets `PUBLISH_FAILURE_BUNDLE=false` and `BUNDLE_GITHUB_REPO`. Change that repository name to choose where a published bundle goes. Set the flag to true, and provide `BUNDLE_GITHUB_TOKEN` as a secret, on the controller that should push. A job environment variable overrides the file. This controller does not set the token.
+
+`bundles/` in this repository is the copy the MCP reads. Each `bundles/build-<number>.txt` was published by hand from the local controller. Refresh it, then commit the directory:
 
 ```powershell
 py pipeline/scripts/publish_bundles.py

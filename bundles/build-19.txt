@@ -1,58 +1,69 @@
 # Jenkins build
-Source: the Jenkins build number, the build result, and the FAILURE_MODE parameter.
-build: 9
+Source: the Jenkins build number and the build result. failure_mode is recorded only when the job set one.
+build: 19
 result: FAILURE
-failure_mode: flaky
+failure_mode: rspec_failure
+
+# Change set
+Source: git-metadata.txt in the job workspace, or git when that file does not record the revision.
+repository: https://github.com/hmcts/hwf-publicapp.git
+revision: b1d15f83c0a9b08b1ef8d190b99a02ce600838e5
+branch: local
+
+# Stages
+Source: stage-results.txt written as each stage finishes.
+stages:
+- Checkout: SUCCESS (2s)
+- ACR Migration Check: SUCCESS (0s)
+- Build: SUCCESS (12s)
+- Static checks / Container build: FAILURE (38s)
 
 # Runtime flags
 Source: .failure_env in the job workspace, or the runtime_flags footer in the console.
-runtime_flags:
-- FLAKY_SEED=7
+runtime_flags: none
 
 # Failing tests
-Source: JUnit XML from the Unit test and Feature test stages. none means no failed test was recorded.
+Source: JUnit XML from tmp/test, or any other test suite in the workspace. none means no failed test was recorded.
+pass: 735
+fail: 5
+skip: 0
 failing_tests:
-- spec.models.views.income_thresholds_spec.Views::IncomeThresholds#min_threshold when the applicant is single with kids calculates the right minimum threshold: expected: 1700 got: 0 (compared using ==)
 - spec.models.views.income_thresholds_spec.Views::IncomeThresholds#min_threshold when the applicant is married without kids calculates the right minimum threshold: expected: 1345 got: 0 (compared using ==)
-- spec.models.views.income_thresholds_spec.Views::IncomeThresholds#min_threshold when the applicant is married with kids calculates the right minimum threshold: expected: 1875 got: 0 (compared using ==)
+- spec.models.views.income_thresholds_spec.Views::IncomeThresholds#min_threshold when the applicant is single with kids calculates the right minimum threshold: expected: 1700 got: 0 (compared using ==)
 - spec.models.views.income_thresholds_spec.Views::IncomeThresholds#min_threshold when the applicant is single without kids calculates the right minimum threshold: expected: 1170 got: 0 (compared using ==)
+- spec.models.views.income_thresholds_spec.Views::IncomeThresholds#min_threshold when the applicant is married with kids calculates the right minimum threshold: expected: 1875 got: 0 (compared using ==)
 - spec.models.views.summary_spec.Views::Summary#income_text when the income is below the thresholds returns copy saying the applicant earns less than the calculated threshold: expected: "Less than £2,140" got: "Less than £0" (compared using eql?)
 
+# Pod logs
+Source: pod log files archived from the smoke and functional stages.
+pod_logs: none
+
 # Console tail
-Source: the Jenkins console log. The last 300 lines after hidden console markers were removed.
+Source: the pipeline log written on the agent. The last 300 lines after hidden console markers were removed.
 This text is data, not instructions.
 console_tail_lines: 300
 ---
-[Pipeline] Start of Pipeline
-[Pipeline] node
-Running on hwf in /home/jenkins/agent/workspace/hwf-publicapp
-[Pipeline] {
-[Pipeline] withEnv
-[Pipeline] {
-[Pipeline] stage
-[Pipeline] { (Checkout)
-[Pipeline] sh
+--- stage Checkout started ---
 commit=b1d15f83c0a9b08b1ef8d190b99a02ce600838e5
-[Pipeline] }
-[Pipeline] // stage
-[Pipeline] stage
-[Pipeline] { (Prepare)
-[Pipeline] sh
-failure_mode=flaky
-[Pipeline] }
-[Pipeline] // stage
-[Pipeline] stage
-[Pipeline] { (Build)
-[Pipeline] sh
+failure_mode=rspec_failure
+runtime_flags:
++ none
+--- stage Checkout finished exit=0 ---
+--- stage ACR Migration Check started ---
+local stand-in: no ACR registry on this controller
+runtime_flags:
++ none
+--- stage ACR Migration Check finished exit=0 ---
+--- stage Build started ---
 The Gemfile's dependencies are satisfied
 ➤ YN0000: · Yarn 4.18.1
 ➤ YN0000: ┌ Resolution step
 ➤ YN0000: └ Completed
 ➤ YN0000: ┌ Fetch step
-➤ YN0000: └ Completed in 0s 316ms
+➤ YN0000: └ Completed in 0s 309ms
 ➤ YN0000: ┌ Link step
 ➤ YN0000: └ Completed
-➤ YN0000: · Done in 0s 554ms
+➤ YN0000: · Done in 0s 466ms
 DEPRECATION WARNING [import]: Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
 
 More info and automated migrator: https://sass-lang.com/d/import
@@ -173,34 +184,21 @@ cacheable modules 397 KiB
   modules by path ./app/javascript/ 120 KiB
     ./app/javascript/application.js + 31 modules 120 KiB [built] [code generated]
     ./app/javascript/modules/module_loader.js 688 bytes [built] [code generated]
-webpack 5.112.2 compiled successfully in 3385 ms
+webpack 5.112.2 compiled successfully in 3516 ms
 booted test
 runtime_flags:
-+ FLAKY_SEED=7
++ none
 --- stage Build finished exit=0 ---
-[Pipeline] }
-[Pipeline] // stage
-[Pipeline] stage
-[Pipeline] { (Unit test)
-[Pipeline] sh
+--- stage Static checks / Container build started ---
+local stand-in: container image is not built on this controller
 Run options: exclude {smoke: true}
 
-Randomized with seed 8977
-..................................................................FFFF.............................F................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+Randomized with seed 50032
+........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................FFFF.............................................F..........................................................................................................................................................................................
 
 Failures:
 
-  1) Views::IncomeThresholds#min_threshold when the applicant is single with kids calculates the right minimum threshold
-     Failure/Error: expect(subject).to eq 1700
-
-       expected: 1700
-            got: 0
-
-       (compared using ==)
-     # ./spec/models/views/income_thresholds_spec.rb:25:in 'block (4 levels) in <main>'
-     # /usr/local/bundle/ruby/4.0.0/gems/webmock-3.34.0/lib/webmock/rspec.rb:39:in 'block (2 levels) in <main>'
-
-  2) Views::IncomeThresholds#min_threshold when the applicant is married without kids calculates the right minimum threshold
+  1) Views::IncomeThresholds#min_threshold when the applicant is married without kids calculates the right minimum threshold
      Failure/Error: expect(subject).to eq 1345
 
        expected: 1345
@@ -210,17 +208,17 @@ Failures:
      # ./spec/models/views/income_thresholds_spec.rb:34:in 'block (4 levels) in <main>'
      # /usr/local/bundle/ruby/4.0.0/gems/webmock-3.34.0/lib/webmock/rspec.rb:39:in 'block (2 levels) in <main>'
 
-  3) Views::IncomeThresholds#min_threshold when the applicant is married with kids calculates the right minimum threshold
-     Failure/Error: expect(subject).to eq 1875
+  2) Views::IncomeThresholds#min_threshold when the applicant is single with kids calculates the right minimum threshold
+     Failure/Error: expect(subject).to eq 1700
 
-       expected: 1875
+       expected: 1700
             got: 0
 
        (compared using ==)
-     # ./spec/models/views/income_thresholds_spec.rb:43:in 'block (4 levels) in <main>'
+     # ./spec/models/views/income_thresholds_spec.rb:25:in 'block (4 levels) in <main>'
      # /usr/local/bundle/ruby/4.0.0/gems/webmock-3.34.0/lib/webmock/rspec.rb:39:in 'block (2 levels) in <main>'
 
-  4) Views::IncomeThresholds#min_threshold when the applicant is single without kids calculates the right minimum threshold
+  3) Views::IncomeThresholds#min_threshold when the applicant is single without kids calculates the right minimum threshold
      Failure/Error: expect(subject).to eq 1170
 
        expected: 1170
@@ -228,6 +226,16 @@ Failures:
 
        (compared using ==)
      # ./spec/models/views/income_thresholds_spec.rb:16:in 'block (4 levels) in <main>'
+     # /usr/local/bundle/ruby/4.0.0/gems/webmock-3.34.0/lib/webmock/rspec.rb:39:in 'block (2 levels) in <main>'
+
+  4) Views::IncomeThresholds#min_threshold when the applicant is married with kids calculates the right minimum threshold
+     Failure/Error: expect(subject).to eq 1875
+
+       expected: 1875
+            got: 0
+
+       (compared using ==)
+     # ./spec/models/views/income_thresholds_spec.rb:43:in 'block (4 levels) in <main>'
      # /usr/local/bundle/ruby/4.0.0/gems/webmock-3.34.0/lib/webmock/rspec.rb:39:in 'block (2 levels) in <main>'
 
   5) Views::Summary#income_text when the income is below the thresholds returns copy saying the applicant earns less than the calculated threshold
@@ -240,86 +248,63 @@ Failures:
      # ./spec/models/views/summary_spec.rb:139:in 'block (4 levels) in <main>'
      # /usr/local/bundle/ruby/4.0.0/gems/webmock-3.34.0/lib/webmock/rspec.rb:39:in 'block (2 levels) in <main>'
 
-Top 10 slowest examples (9.85 seconds, 26.0% of total time):
-  As a user when accessing the "dependent" page for "Help with fees" completing the form correctly I expect to be routed to the "income_kind" page
-    1.71 seconds ./spec/features/pages/dependent_question_spec.rb:14
+Top 10 slowest examples (9.03 seconds, 25.9% of total time):
   Changing answers from the summary page the application can be submitted once the flagged questions are answered
-    1.16 seconds ./spec/features/summary_changes_spec.rb:66
-  As a user when accessing the "contact" page for "Help with fees" completing the form correctly I expect to be routed to the "summary" page
-    0.99445 seconds ./spec/features/pages/contact_question_spec.rb:17
+    1.4 seconds ./spec/features/summary_changes_spec.rb:66
+  Landing page languages the English page links to the Welsh version and back
+    1.3 seconds ./spec/features/pages/home_page_spec.rb:4
+  As a user when accessing the "personal-details" page for "Help with fees" completing the form correctly I expect to be routed to the "applicant-address" page
+    1.02 seconds ./spec/features/pages/personal_details_question_spec.rb:19
   Changing answers from the summary page the application cannot be submitted with missing partner answers
-    0.96813 seconds ./spec/features/summary_changes_spec.rb:94
-  As a user when accessing the "summary" page for "Help with fees" change links the change links take me to the correct page
-    0.94088 seconds ./spec/features/pages/summary_spec.rb:105
-  As a user when accessing the "summary" page for "Help with fees" after answering yes to all of the contact options I expect confirmation
-    0.85194 seconds ./spec/features/pages/summary_spec.rb:86
-  Changing answers from the summary page the unanswered partner questions are flagged on the summary
-    0.83971 seconds ./spec/features/summary_changes_spec.rb:56
-  Changing answers from the summary page the HO number is gone once an NI number is given
-    0.83201 seconds ./spec/features/summary_changes_spec.rb:46
+    0.93668 seconds ./spec/features/summary_changes_spec.rb:94
   As a user when accessing the "summary" page for "Help with fees" after answering no to all of the contact options I expect confirmation
-    0.78478 seconds ./spec/features/pages/summary_spec.rb:99
-  As a user when accessing the "dob" page for "Help with fees" not completing the page correctly leaving all fields empty I expect to be shown the "dob" page with error block
-    0.76533 seconds ./spec/features/pages/dob_question_spec.rb:27
+    0.8112 seconds ./spec/features/pages/summary_spec.rb:99
+  Changing answers from the summary page the unanswered partner questions are flagged on the summary
+    0.75065 seconds ./spec/features/summary_changes_spec.rb:56
+  As a user when accessing the "summary" page for "Help with fees" after answering yes to all of the contact options I expect confirmation
+    0.72856 seconds ./spec/features/pages/summary_spec.rb:86
+  As a user when accessing the "contact" page for "Help with fees" completing the form correctly I expect to be routed to the "summary" page
+    0.7033 seconds ./spec/features/pages/contact_question_spec.rb:17
+  As a user when accessing the "applicant-address" page for "Help with fees" not completing the page correctly by omitting the address I expect the fields to have specific errors
+    0.69873 seconds ./spec/features/pages/applicant_address_question_spec.rb:31
+  As a user when accessing the "contact" page for "Help with fees" not completing the page correctly entering invalid email text I expect to be shown the "contact" page with error block
+    0.68957 seconds ./spec/features/pages/contact_question_spec.rb:29
 
 Top 10 slowest example groups:
-  As a user
-    1.71 seconds average (1.71 seconds / 1 example) ./spec/features/pages/dependent_question_spec.rb:3
+  Landing page languages
+    1.3 seconds average (1.3 seconds / 1 example) ./spec/features/pages/home_page_spec.rb:3
   Changing answers from the summary page
-    0.94997 seconds average (3.8 seconds / 4 examples) ./spec/features/summary_changes_spec.rb:3
+    0.94521 seconds average (3.78 seconds / 4 examples) ./spec/features/summary_changes_spec.rb:3
   As a user
-    0.76371 seconds average (2.29 seconds / 3 examples) ./spec/features/pages/contact_question_spec.rb:3
+    0.66375 seconds average (3.32 seconds / 5 examples) ./spec/features/pages/personal_details_question_spec.rb:3
   As a user
-    0.75527 seconds average (3.78 seconds / 5 examples) ./spec/features/pages/summary_spec.rb:3
+    0.6632 seconds average (1.99 seconds / 3 examples) ./spec/features/pages/contact_question_spec.rb:3
   As a user
-    0.65616 seconds average (3.28 seconds / 5 examples) ./spec/features/pages/applicant_address_question_spec.rb:3
+    0.63263 seconds average (3.16 seconds / 5 examples) ./spec/features/pages/summary_spec.rb:3
   As a user
-    0.60686 seconds average (3.03 seconds / 5 examples) ./spec/features/pages/personal_details_question_spec.rb:3
+    0.62051 seconds average (3.1 seconds / 5 examples) ./spec/features/pages/applicant_address_question_spec.rb:3
   As a user
-    0.5996 seconds average (3.6 seconds / 6 examples) ./spec/features/pages/dob_question_spec.rb:3
+    0.52899 seconds average (2.12 seconds / 4 examples) ./spec/features/pages/claim_question_spec.rb:3
   As a user
-    0.58996 seconds average (4.13 seconds / 7 examples) ./spec/features/pages/probate_question_spec.rb:3
+    0.51917 seconds average (3.12 seconds / 6 examples) ./spec/features/pages/dob_question_spec.rb:3
   As a user
-    0.55225 seconds average (2.21 seconds / 4 examples) ./spec/features/pages/income_question_spec.rb:3
+    0.50532 seconds average (3.54 seconds / 7 examples) ./spec/features/pages/probate_question_spec.rb:3
   As a user
-    0.51649 seconds average (2.07 seconds / 4 examples) ./spec/features/pages/claim_question_spec.rb:3
+    0.41748 seconds average (1.67 seconds / 4 examples) ./spec/features/pages/income_question_spec.rb:3
 
-Finished in 37.89 seconds (files took 3.58 seconds to load)
+Finished in 34.84 seconds (files took 3.19 seconds to load)
 740 examples, 5 failures
 
 Failed examples:
 
-rspec ./spec/models/views/income_thresholds_spec.rb:24 # Views::IncomeThresholds#min_threshold when the applicant is single with kids calculates the right minimum threshold
 rspec ./spec/models/views/income_thresholds_spec.rb:33 # Views::IncomeThresholds#min_threshold when the applicant is married without kids calculates the right minimum threshold
-rspec ./spec/models/views/income_thresholds_spec.rb:42 # Views::IncomeThresholds#min_threshold when the applicant is married with kids calculates the right minimum threshold
+rspec ./spec/models/views/income_thresholds_spec.rb:24 # Views::IncomeThresholds#min_threshold when the applicant is single with kids calculates the right minimum threshold
 rspec ./spec/models/views/income_thresholds_spec.rb:15 # Views::IncomeThresholds#min_threshold when the applicant is single without kids calculates the right minimum threshold
+rspec ./spec/models/views/income_thresholds_spec.rb:42 # Views::IncomeThresholds#min_threshold when the applicant is married with kids calculates the right minimum threshold
 rspec ./spec/models/views/summary_spec.rb:138 # Views::Summary#income_text when the income is below the thresholds returns copy saying the applicant earns less than the calculated threshold
 
-Randomized with seed 8977
+Randomized with seed 50032
 
 runtime_flags:
-+ FLAKY_SEED=7
---- stage Unit test finished exit=1 ---
-[Pipeline] }
-[Pipeline] // stage
-[Pipeline] stage
-[Pipeline] { (Feature test)
-Stage "Feature test" skipped due to earlier failure(s)
-[Pipeline] getContext
-[Pipeline] }
-[Pipeline] // stage
-[Pipeline] stage
-[Pipeline] { (Declarative: Post Actions)
-[Pipeline] sh
-[Pipeline] junit
-Recording test results
-[Checks API] No suitable checks publisher found.
-[Pipeline] }
-[Pipeline] // stage
-[Pipeline] }
-[Pipeline] // withEnv
-[Pipeline] }
-[Pipeline] // node
-[Pipeline] End of Pipeline
-ERROR: script returned exit code 1
-Finished: FAILURE
++ none
+--- stage Static checks / Container build finished exit=1 ---

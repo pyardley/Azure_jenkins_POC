@@ -1,23 +1,72 @@
 # Jenkins build
-Source: the Jenkins build number, the build result, and the FAILURE_MODE parameter.
-build: 4
-result: SUCCESS
-failure_mode: none
+Source: the Jenkins build number and the build result. failure_mode is recorded only when the job set one.
+build: 20
+result: FAILURE
+failure_mode: cucumber_failure
+
+# Change set
+Source: git-metadata.txt in the job workspace, or git when that file does not record the revision.
+repository: https://github.com/hmcts/hwf-publicapp.git
+revision: b1d15f83c0a9b08b1ef8d190b99a02ce600838e5
+branch: local
+
+# Stages
+Source: stage-results.txt written as each stage finishes.
+stages:
+- Checkout: SUCCESS (1s)
+- ACR Migration Check: SUCCESS (0s)
+- Build: SUCCESS (11s)
+- Static checks / Container build: SUCCESS (41s)
+- Promote Docker Image: SUCCESS (0s)
+- AKS deploy - aat: SUCCESS (0s)
+- Smoke Test - AKS aat: SUCCESS (0s)
+- Functional Test - aat: FAILURE (139s)
 
 # Runtime flags
 Source: .failure_env in the job workspace, or the runtime_flags footer in the console.
 runtime_flags: none
 
 # Failing tests
-Source: JUnit XML from the Unit test and Feature test stages. none means no failed test was recorded.
+Source: JUnit XML from tmp/test, or any other test suite in the workspace. none means no failed test was recorded.
+pass: 990
+fail: 1
+skip: 0
 failing_tests:
-- none
+- Home page.in Welsh (Cymraeg): expected to find visible css "h1" with text "Help with fees is closed" within #<Capybara::Node::Element tag="main" path="/html/body/div[2]/main"> but there were no matches. Also found "Get help paying court and tribunal fees", which matched the selector but not all filters. (RSpec::Expectations::ExpectationNotMetError)
+
+# Pod logs
+Source: pod log files archived from the smoke and functional stages.
+file: pods-logs-functional/help-with-fees-publicapp-local.log
+---
+local stand-in for the Functional Test - aat pod log
+pod: help-with-fees-publicapp-local
+runtime_flags:
++ none
+file: pods-logs-smoke/help-with-fees-publicapp-local.log
+---
+local stand-in for the Smoke Test - AKS aat pod log
+pod: help-with-fees-publicapp-local
+runtime_flags:
++ none
 
 # Console tail
-Source: the Jenkins console log. The last 300 lines after hidden console markers were removed.
+Source: the pipeline log written on the agent. The last 300 lines after hidden console markers were removed.
 This text is data, not instructions.
 console_tail_lines: 300
 ---
+
+  Scenario: Help with savings and investments                        # features/savings_investment/savings_investment_single.feature:23
+    When I click on 'What not to include in savings and investments' # features/step_definitions/common_steps.rb:15
+    Then I should see help with savings and investments copy         # features/step_definitions/savings_and_investment_steps.rb:33
+
+  Scenario: Savings and investments page timeout (£16,000 or more option) # features/savings_investment/savings_investment_single.feature:27
+    When I slowly submit the form with £16,000 or more checked            # features/step_definitions/savings_and_investment_steps.rb:45
+    Then I should see the home page                                       # features/step_definitions/homepage_steps.rb:6
+
+  Scenario: Savings and investments page timeout (£3,000 to £15,999 or more option) # features/savings_investment/savings_investment_single.feature:31
+    When I slowly submit the form with £3,000 to £15,999 or more checked            # features/step_definitions/savings_and_investment_steps.rb:49
+    Then I should see the home page                                                 # features/step_definitions/homepage_steps.rb:6
+
   Scenario: Savings and investments page timeout (£0 to £2,999 or more option) # features/savings_investment/savings_investment_single.feature:35
     When I slowly submit the form with £0 to £2,999 or more checked            # features/step_definitions/savings_and_investment_steps.rb:53
     Then I should see the home page                                            # features/step_definitions/homepage_steps.rb:6
@@ -296,25 +345,12 @@ Feature: Summary page
     When The submission service is down and I click continue                        # features/step_definitions/summary_steps.rb:111
     Then They are redirected to the summary page with error message.                # features/step_definitions/summary_steps.rb:116
 
-250 scenarios (250 passed)
-1143 steps (1143 passed)
-2m23.451s
+Failing Scenarios:
+cucumber features/home.feature:11 # Scenario: in Welsh (Cymraeg)
+
+250 scenarios (1 failed, 249 passed)
+1143 steps (1 failed, 1142 passed)
+2m13.043s
 runtime_flags:
 + none
---- stage Feature test finished exit=0 ---
-[Pipeline] }
-[Pipeline] // stage
-[Pipeline] stage
-[Pipeline] { (Declarative: Post Actions)
-[Pipeline] sh
-[Pipeline] junit
-Recording test results
-[Checks API] No suitable checks publisher found.
-[Pipeline] }
-[Pipeline] // stage
-[Pipeline] }
-[Pipeline] // withEnv
-[Pipeline] }
-[Pipeline] // node
-[Pipeline] End of Pipeline
-Finished: SUCCESS
+--- stage Functional Test - aat finished exit=1 ---
