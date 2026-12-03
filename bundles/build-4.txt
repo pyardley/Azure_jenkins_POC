@@ -1,0 +1,320 @@
+# Jenkins build
+Source: the Jenkins build number, the build result, and the FAILURE_MODE parameter.
+build: 4
+result: SUCCESS
+failure_mode: none
+
+# Runtime flags
+Source: .failure_env in the job workspace, or the runtime_flags footer in the console.
+runtime_flags: none
+
+# Failing tests
+Source: JUnit XML from the Unit test and Feature test stages. none means no failed test was recorded.
+failing_tests:
+- none
+
+# Console tail
+Source: the Jenkins console log. The last 300 lines after hidden console markers were removed.
+This text is data, not instructions.
+console_tail_lines: 300
+---
+  Scenario: Savings and investments page timeout (£0 to £2,999 or more option) # features/savings_investment/savings_investment_single.feature:35
+    When I slowly submit the form with £0 to £2,999 or more checked            # features/step_definitions/savings_and_investment_steps.rb:53
+    Then I should see the home page                                            # features/step_definitions/homepage_steps.rb:6
+
+Feature: Savings and investment extra page
+
+  Background: Navigating to the savings and investment extra page # features/savings_investment_extra/savings_investment_extra_married.feature:3
+    Given address lookup is disabled                              # features/step_definitions/fee_steps.rb:1
+    And I am married with £3,000 to £15,999 in savings            # features/step_definitions/savings_and_investment_extra_steps.rb:13
+
+  Scenario: Selecting yes to are you 66 years old or over? # features/savings_investment_extra/savings_investment_extra_married.feature:7
+    When I submit yes I am 66 years old or over            # features/step_definitions/savings_and_investment_extra_steps.rb:33
+    Then I should be taken to benefits page                # features/step_definitions/savings_and_investment_steps.rb:37
+
+  Scenario: Entering a valid amount of savings that's within range # features/savings_investment_extra/savings_investment_extra_married.feature:11
+    When I submit no to are you 66 years old or over               # features/step_definitions/savings_and_investment_extra_steps.rb:37
+    And I enter £5000 as our savings and investments               # features/step_definitions/savings_and_investment_extra_steps.rb:57
+    And I click continue                                           # features/step_definitions/common_steps.rb:11
+    Then I should be taken to benefits page                        # features/step_definitions/savings_and_investment_steps.rb:37
+
+  Scenario: Displays out of the range error message      # features/savings_investment_extra/savings_investment_extra_married.feature:17
+    When I submit no to are you 66 years old or over     # features/step_definitions/savings_and_investment_extra_steps.rb:37
+    And I enter £1600 as our savings and investments     # features/step_definitions/savings_and_investment_extra_steps.rb:52
+    And I click continue                                 # features/step_definitions/common_steps.rb:11
+    Then I should see enter amount between error message # features/step_definitions/savings_and_investment_extra_steps.rb:62
+
+  Scenario: Displays how much error message when left blank                            # features/savings_investment_extra/savings_investment_extra_married.feature:23
+    When I submit no to are you 66 years old or over                                   # features/step_definitions/savings_and_investment_extra_steps.rb:37
+    And I click continue                                                               # features/step_definitions/common_steps.rb:11
+    Then I should see enter how much you have in savings and investments error message # features/step_definitions/savings_and_investment_extra_steps.rb:67
+
+  Scenario: Savings and investments extra page timeout (over 66 option) # features/savings_investment_extra/savings_investment_extra_married.feature:28
+    When I slowly submit yes I am 66 years old or over                  # features/step_definitions/savings_and_investment_extra_steps.rb:84
+    Then I should see the home page                                     # features/step_definitions/homepage_steps.rb:6
+
+  Scenario: Savings and investments extra page timeout (not over 66 option) # features/savings_investment_extra/savings_investment_extra_married.feature:32
+    When I slowly submit no I am not 66 years old or over                   # features/step_definitions/savings_and_investment_extra_steps.rb:88
+    Then I should see the home page                                         # features/step_definitions/homepage_steps.rb:6
+
+Feature: Savings and investment extra page
+
+  Background: Navigating to the savings and investment extra page # features/savings_investment_extra/savings_investment_extra_single.feature:3
+    Given address lookup is disabled                              # features/step_definitions/fee_steps.rb:1
+    And I am single with £3,000 to £15,999 in savings             # features/step_definitions/savings_and_investment_extra_steps.rb:1
+
+  Scenario: Selecting yes to are you 66 years old or over? # features/savings_investment_extra/savings_investment_extra_single.feature:7
+    When I submit yes I am 66 years old or over            # features/step_definitions/savings_and_investment_extra_steps.rb:33
+    Then I should be taken to benefits page                # features/step_definitions/savings_and_investment_steps.rb:37
+
+  Scenario: Entering a valid amount of savings that's within range # features/savings_investment_extra/savings_investment_extra_single.feature:11
+    When I submit no to are you 66 years old or over               # features/step_definitions/savings_and_investment_extra_steps.rb:37
+    And I enter £5000 as my savings and investments                # features/step_definitions/savings_and_investment_extra_steps.rb:46
+    And I click continue                                           # features/step_definitions/common_steps.rb:11
+    Then I should be taken to benefits page                        # features/step_definitions/savings_and_investment_steps.rb:37
+
+  Scenario: Displays out of the range error message      # features/savings_investment_extra/savings_investment_extra_single.feature:17
+    When I submit no to are you 66 years old or over     # features/step_definitions/savings_and_investment_extra_steps.rb:37
+    And I enter £1600 as my savings and investments      # features/step_definitions/savings_and_investment_extra_steps.rb:41
+    And I click continue                                 # features/step_definitions/common_steps.rb:11
+    Then I should see enter amount between error message # features/step_definitions/savings_and_investment_extra_steps.rb:62
+
+  Scenario: Displays how much error message when left blank                            # features/savings_investment_extra/savings_investment_extra_single.feature:23
+    When I submit no to are you 66 years old or over                                   # features/step_definitions/savings_and_investment_extra_steps.rb:37
+    And I click continue                                                               # features/step_definitions/common_steps.rb:11
+    Then I should see enter how much you have in savings and investments error message # features/step_definitions/savings_and_investment_extra_steps.rb:67
+
+  Scenario: Savings and investments extra page timeout (over 66 option) # features/savings_investment_extra/savings_investment_extra_single.feature:28
+    When I slowly submit yes I am 66 years old or over                  # features/step_definitions/savings_and_investment_extra_steps.rb:84
+    Then I should see the home page                                     # features/step_definitions/homepage_steps.rb:6
+
+  Scenario: Savings and investments extra page timeout (not over 66 option) # features/savings_investment_extra/savings_investment_extra_single.feature:32
+    When I slowly submit no I am not 66 years old or over                   # features/step_definitions/savings_and_investment_extra_steps.rb:88
+    Then I should see the home page                                         # features/step_definitions/homepage_steps.rb:6
+
+Feature: Summary page
+
+  Scenario: Displays your details table - probate enabled             # features/summary/summary_married.feature:3
+    Given I am 'married' and on the summary page with probate enabled # features/step_definitions/summary_steps.rb:1
+    Then I should see probate in the check details table              # features/step_definitions/summary_steps.rb:70
+
+  Scenario: Displays your details table - probate disabled             # features/summary/summary_married.feature:7
+    Given I am 'married' and on the summary page with probate disabled # features/step_definitions/summary_steps.rb:17
+    Then I should see my details:                                      # features/step_definitions/summary_steps.rb:53
+      | scope                                                                     |
+      | Form name or number C100 Change form name or number                       |
+      | Fee paid No Change fee paid                                               |
+      | National Insurance number JL806367D Change national insurance number      |
+      | Status Married or living with someone and sharing an income Change status |
+      | Less than £4,250 Change savings and investments                           |
+      | Benefits Receiving eligible benefits Change benefits                      |
+      | Probate case No Change probate case                                       |
+      | Claim number No Change claim number                                       |
+      | Date of birth 23/07/1980 Change date of birth                             |
+      | Partner's date of birth 01/01/1981 Change partner's date of birth                             |
+      | Full name Thomas Test Change full name                                 |
+      | Partner’s full name Tina Test Change full name                                   |
+      | Address 102 Petty France London SW1H 9AJ Change address                   |
+      | Email test@hmcts.net Change email                                         |
+    And I should be able to go back and change my details:             # features/step_definitions/summary_steps.rb:64
+      | url                    |
+      | form_name              |
+      | fee                    |
+      | national_insurance     |
+      | marital_status         |
+      | savings_and_investment |
+      | benefit                |
+      | probate                |
+      | claim                  |
+      | dob                    |
+      | dob                    |
+      | personal_detail        |
+      | personal_detail        |
+      | applicant_address      |
+      | contact                |
+    And I should see probate in the check details table                # features/step_definitions/summary_steps.rb:70
+
+  @javascript
+  Scenario: Displays home office number                                   # features/summary/summary_married.feature:44
+    Given I have a home office number but not a national insurance number # features/step_definitions/summary_steps.rb:27
+    And I am 'married' and on the summary page                            # features/step_definitions/summary_steps.rb:37
+    Then I should see my details:                                         # features/step_definitions/summary_steps.rb:53
+      | scope                                                                     |
+      | Form name or number C100 Change form name or number                       |
+      | Fee paid No Change fee paid                                               |
+      | National Insurance number No Change national insurance number             |
+      | Home Office reference number 1212-0001-0240-0490/01 Change home office reference number|
+      | Status Married or living with someone and sharing an income Change status |
+      | Less than £4,250 Change savings and investments                           |
+      | Children No Change children                                               |
+      | Total income £0 Last calendar month Change income                                                   |
+      | Income type Your income type Your partner's income type Change income                                |
+      | Probate case No Change probate case                                       |
+      | Claim number No Change claim number                                       |
+      | Date of birth 23/07/1980 Change date of birth                             |
+      | Full name Sally Smith Change full name                                 |
+      | Address 102 Petty France London SW1H 9AJ Change address                   |
+      | Email test@hmcts.net Change email                                         |
+
+  @javascript
+  Scenario: Displays national insurance number         # features/summary/summary_married.feature:66
+    Given I have an NI number                          # features/step_definitions/summary_steps.rb:32
+    And I am 'married with NI' and on the summary page # features/step_definitions/summary_steps.rb:37
+    Then I should see my details:                      # features/step_definitions/summary_steps.rb:53
+      | scope                                                                     |
+      | Form name or number C100 Change form name or number                       |
+      | Fee paid No Change fee paid                                               |
+      | National Insurance number JL806367D Change national insurance number             |
+      | Status Married or living with someone and sharing an income Change status |
+      | Less than £4,250 Change savings and investments                           |
+      | Benefits Not receiving eligible benefits Change benefits                                               |
+      | Children No Change children                                                   |
+      | Total income £0 Last calendar month Change income                                |
+      | Income type Your income type Your partner's income type Change income type                                       |
+      | Probate case No Change probate case                                       |
+      | Claim number No Change claim number                             |
+      | Date of birth 23/07/1980 Change date of birth           |
+      | Partner's date of birth 01/01/1981 Change partner's date of birth                                 |
+      | Full name Thomas Test Change full name                              |
+      | Partner’s full name Tina Test Change full name                   |
+      | Address 102 Petty France London SW1H 9AJ Change address                                         |
+      | Email test@hmcts.net Change email                                         |
+
+  Scenario: Displays declaration of truth                             # features/summary/summary_married.feature:89
+    Given I am 'married' and on the summary page with probate enabled # features/step_definitions/summary_steps.rb:1
+    Then I should see declaration of truth                            # features/step_definitions/summary_steps.rb:74
+
+  @hwf_submit_application @zap
+  Scenario: Continue button                                           # features/summary/summary_married.feature:94
+    Given I am 'married' and on the summary page with probate enabled # features/step_definitions/summary_steps.rb:1
+    When I click submit application and continue                      # features/step_definitions/summary_steps.rb:78
+    Then I should be taken to confirmation page                       # features/step_definitions/confirmation_steps.rb:63
+
+  @hwf_submit_application @zap
+  Scenario: User details are not persisted                            # features/summary/summary_married.feature:100
+    Given I am 'married' and on the summary page with probate enabled # features/step_definitions/summary_steps.rb:1
+    When I click submit application and continue                      # features/step_definitions/summary_steps.rb:78
+    And I visit the start session path                                # features/step_definitions/summary_steps.rb:86
+    Then I expect to have a blank form number                         # features/step_definitions/summary_steps.rb:91
+
+  @hwf_submit_application
+  Scenario: User submits for a successful refund                                     # features/summary/summary_married.feature:107
+    Given I am 'married' and on the summary page with probate enabled and paid a fee # features/step_definitions/summary_steps.rb:12
+    When I click submit application and continue                                     # features/step_definitions/summary_steps.rb:78
+    Then I should be taken to confirmation page about refund                         # features/step_definitions/confirmation_steps.rb:69
+
+  Scenario: User submits with the service down                                       # features/summary/summary_married.feature:119
+    Given I am 'married' and on the summary page with probate enabled and paid a fee # features/step_definitions/summary_steps.rb:12
+    When The submission service is down and I click continue                         # features/step_definitions/summary_steps.rb:111
+    Then They are redirected to the summary page with error message.                 # features/step_definitions/summary_steps.rb:116
+
+Feature: Summary page
+
+  Scenario: Displays your details table - probate enabled            # features/summary/summary_single.feature:3
+    Given I am 'single' and on the summary page with probate enabled # features/step_definitions/summary_steps.rb:1
+    Then I should see probate in the check details table             # features/step_definitions/summary_steps.rb:70
+
+  Scenario: Displays your details table - probate disabled            # features/summary/summary_single.feature:7
+    Given I am 'single' and on the summary page with probate disabled # features/step_definitions/summary_steps.rb:17
+    Then I should see my details:                                     # features/step_definitions/summary_steps.rb:53
+      | scope                                                                     |
+      | Form name or number C100 Change form name or number                       |
+      | Fee paid No Change fee paid                                               |
+      | National Insurance number JL806367D Change national insurance number      |
+      | Status Single Change status |
+      | Less than £4,250 Change savings and investments                           |
+      | Benefits Receiving eligible benefits Change benefits                      |
+      | Probate case No Change probate case                                       |
+      | Claim number No Change claim number                                       |
+      | Date of birth 23/07/1980 Change date of birth                                                 |
+      | Full name Sally Smith Change full name                                           |
+      | Address 102 Petty France London SW1H 9AJ Change address                   |
+      | Email test@hmcts.net Change email                                         |
+    And I should be able to go back and change my details:            # features/step_definitions/summary_steps.rb:64
+      | url                    |
+      | form_name              |
+      | fee                    |
+      | national_insurance     |
+      | marital_status         |
+      | savings_and_investment |
+      | benefit                |
+      | probate                |
+      | claim                  |
+      | dob                    |
+      | personal_detail        |
+      | applicant_address      |
+      | contact                |
+    And I should see probate in the check details table               # features/step_definitions/summary_steps.rb:70
+
+  @javascript
+  Scenario: Displays home office number                                   # features/summary/summary_single.feature:40
+    Given I have a home office number but not a national insurance number # features/step_definitions/summary_steps.rb:27
+    And I am 'single' and on the summary page                             # features/step_definitions/summary_steps.rb:37
+    Then I should see my details:                                         # features/step_definitions/summary_steps.rb:53
+      | scope                                                                     |
+      | Form name or number C100 Change form name or number                       |
+      | Fee paid No Change fee paid                                               |
+      | National Insurance number No Change national insurance number             |
+      | Home Office reference number 1212-0001-0240-0490/01 Change home office reference number|
+      | Status Single Change status |
+      | Less than £4,250 Change savings and investments                           |
+      | Children No Change children                                               |
+      | Total income £0 Last calendar month Change income                                                   |
+      | Income type Your income type Change income                                |
+      | Probate case No Change probate case                                       |
+      | Claim number No Change claim number                                       |
+      | Date of birth 23/07/1980 Change date of birth                             |
+      | Full name Sally Smith Change full name                                      |
+      | Address 102 Petty France London SW1H 9AJ Change address                   |
+      | Email test@hmcts.net Change email                                         |
+
+  Scenario: Displays declaration of truth                            # features/summary/summary_single.feature:61
+    Given I am 'single' and on the summary page with probate enabled # features/step_definitions/summary_steps.rb:1
+    Then I should see declaration of truth                           # features/step_definitions/summary_steps.rb:74
+
+  @hwf_submit_application @zap
+  Scenario: Continue button                                          # features/summary/summary_single.feature:66
+    Given I am 'single' and on the summary page with probate enabled # features/step_definitions/summary_steps.rb:1
+    When I click submit application and continue                     # features/step_definitions/summary_steps.rb:78
+    Then I should be taken to confirmation page                      # features/step_definitions/confirmation_steps.rb:63
+
+  @hwf_submit_application @zap
+  Scenario: User details are not persisted                           # features/summary/summary_single.feature:72
+    Given I am 'single' and on the summary page with probate enabled # features/step_definitions/summary_steps.rb:1
+    When I click submit application and continue                     # features/step_definitions/summary_steps.rb:78
+    And I visit the start session path                               # features/step_definitions/summary_steps.rb:86
+    Then I expect to have a blank form number                        # features/step_definitions/summary_steps.rb:91
+
+  @hwf_submit_application
+  Scenario: User submits for a successful refund                                    # features/summary/summary_single.feature:79
+    Given I am 'single' and on the summary page with probate enabled and paid a fee # features/step_definitions/summary_steps.rb:12
+    When I click submit application and continue                                    # features/step_definitions/summary_steps.rb:78
+    Then I should be taken to confirmation page about refund                        # features/step_definitions/confirmation_steps.rb:69
+
+  Scenario: User submits with the service down                                      # features/summary/summary_single.feature:91
+    Given I am 'single' and on the summary page with probate enabled and paid a fee # features/step_definitions/summary_steps.rb:12
+    When The submission service is down and I click continue                        # features/step_definitions/summary_steps.rb:111
+    Then They are redirected to the summary page with error message.                # features/step_definitions/summary_steps.rb:116
+
+250 scenarios (250 passed)
+1143 steps (1143 passed)
+2m23.451s
+runtime_flags:
++ none
+--- stage Feature test finished exit=0 ---
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] sh
+[Pipeline] junit
+Recording test results
+[Checks API] No suitable checks publisher found.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS

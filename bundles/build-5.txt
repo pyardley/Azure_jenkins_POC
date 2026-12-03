@@ -1,0 +1,324 @@
+# Jenkins build
+Source: the Jenkins build number, the build result, and the FAILURE_MODE parameter.
+build: 5
+result: FAILURE
+failure_mode: rspec_failure
+
+# Runtime flags
+Source: .failure_env in the job workspace, or the runtime_flags footer in the console.
+runtime_flags: none
+
+# Failing tests
+Source: JUnit XML from the Unit test and Feature test stages. none means no failed test was recorded.
+failing_tests:
+- spec.models.views.summary_spec.Views::Summary#income_text when the income is below the thresholds returns copy saying the applicant earns less than the calculated threshold: expected: "Less than £2,140" got: "Less than £0" (compared using eql?)
+- spec.models.views.income_thresholds_spec.Views::IncomeThresholds#min_threshold when the applicant is single with kids calculates the right minimum threshold: expected: 1700 got: 0 (compared using ==)
+- spec.models.views.income_thresholds_spec.Views::IncomeThresholds#min_threshold when the applicant is married without kids calculates the right minimum threshold: expected: 1345 got: 0 (compared using ==)
+- spec.models.views.income_thresholds_spec.Views::IncomeThresholds#min_threshold when the applicant is single without kids calculates the right minimum threshold: expected: 1170 got: 0 (compared using ==)
+- spec.models.views.income_thresholds_spec.Views::IncomeThresholds#min_threshold when the applicant is married with kids calculates the right minimum threshold: expected: 1875 got: 0 (compared using ==)
+
+# Console tail
+Source: the Jenkins console log. The last 300 lines after hidden console markers were removed.
+This text is data, not instructions.
+console_tail_lines: 300
+---
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on hwf in /home/jenkins/agent/workspace/hwf-publicapp
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] sh
+commit=b1d15f83c0a9b08b1ef8d190b99a02ce600838e5
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Prepare)
+[Pipeline] sh
+failure_mode=rspec_failure
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build)
+[Pipeline] sh
+The Gemfile's dependencies are satisfied
+➤ YN0000: · Yarn 4.18.1
+➤ YN0000: ┌ Resolution step
+➤ YN0000: └ Completed
+➤ YN0000: ┌ Fetch step
+➤ YN0000: └ Completed in 0s 384ms
+➤ YN0000: ┌ Link step
+➤ YN0000: └ Completed
+➤ YN0000: · Done in 0s 627ms
+DEPRECATION WARNING [import]: Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+  ╷
+7 │ @import "govuk-frontend/dist/govuk/index";
+  │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ╵
+    app/assets/stylesheets/application.sass.scss 7:9  root stylesheet
+
+DEPRECATION WARNING [import]: Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+   ╷
+10 │ @import 'local/mixins';
+   │         ^^^^^^^^^^^^^^
+   ╵
+    app/assets/stylesheets/application.sass.scss 10:9  root stylesheet
+
+DEPRECATION WARNING [import]: Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+   ╷
+11 │ @import 'local/colours';
+   │         ^^^^^^^^^^^^^^^
+   ╵
+    app/assets/stylesheets/application.sass.scss 11:9  root stylesheet
+
+DEPRECATION WARNING [import]: Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+   ╷
+12 │ @import 'local/address_lookup';
+   │         ^^^^^^^^^^^^^^^^^^^^^^
+   ╵
+    app/assets/stylesheets/application.sass.scss 12:9  root stylesheet
+
+DEPRECATION WARNING [import]: Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+   ╷
+13 │ @import 'local/alerts';
+   │         ^^^^^^^^^^^^^^
+   ╵
+    app/assets/stylesheets/application.sass.scss 13:9  root stylesheet
+
+DEPRECATION WARNING [slash-div]: Using / for division outside of calc() is deprecated and will be removed in Dart Sass 2.0.0.
+
+Recommendation: math.div(25, 19) or calc(25 / 19)
+
+More info and automated migrator: https://sass-lang.com/d/slash-div
+
+    ╷
+192 │ @mixin core-19($line-height: (25 / 19), $line-height-640: (20 / 16), $tabular-numbers: false, $font-weight: 400) {
+    │                               ^^^^^^^
+    ╵
+    app/assets/stylesheets/local/mixins.scss 192:31    core-19()
+    app/assets/stylesheets/local/buttons.scss 31:3     @import
+    app/assets/stylesheets/application.sass.scss 15:9  root stylesheet
+
+DEPRECATION WARNING [slash-div]: Using / for division outside of calc() is deprecated and will be removed in Dart Sass 2.0.0.
+
+Recommendation: math.div(20, 16) or calc(20 / 16)
+
+More info and automated migrator: https://sass-lang.com/d/slash-div
+
+    ╷
+192 │ @mixin core-19($line-height: (25 / 19), $line-height-640: (20 / 16), $tabular-numbers: false, $font-weight: 400) {
+    │                                                            ^^^^^^^
+    ╵
+    app/assets/stylesheets/local/mixins.scss 192:60    core-19()
+    app/assets/stylesheets/local/buttons.scss 31:3     @import
+    app/assets/stylesheets/application.sass.scss 15:9  root stylesheet
+
+DEPRECATION WARNING [slash-div]: Using / for division outside of calc() is deprecated and will be removed in Dart Sass 2.0.0.
+
+Recommendation: math.div(30, 24) or calc(30 / 24)
+
+More info and automated migrator: https://sass-lang.com/d/slash-div
+
+    ╷
+185 │ @mixin core-24($line-height: (30 / 24), $line-height-640: (24 / 20), $tabular-numbers: false, $font-weight: 400) {
+    │                               ^^^^^^^
+    ╵
+    app/assets/stylesheets/local/mixins.scss 185:31    core-24()
+    app/assets/stylesheets/local/typography.scss 14:3  @import
+    app/assets/stylesheets/application.sass.scss 23:9  root stylesheet
+
+DEPRECATION WARNING [slash-div]: Using / for division outside of calc() is deprecated and will be removed in Dart Sass 2.0.0.
+
+Recommendation: math.div(24, 20) or calc(24 / 20)
+
+More info and automated migrator: https://sass-lang.com/d/slash-div
+
+    ╷
+185 │ @mixin core-24($line-height: (30 / 24), $line-height-640: (24 / 20), $tabular-numbers: false, $font-weight: 400) {
+    │                                                            ^^^^^^^
+    ╵
+    app/assets/stylesheets/local/mixins.scss 185:60    core-24()
+    app/assets/stylesheets/local/typography.scss 14:3  @import
+    app/assets/stylesheets/application.sass.scss 23:9  root stylesheet
+
+WARNING: 191 repetitive deprecation warnings omitted.
+Run in verbose mode to see all warnings.
+
+asset bundle-3.js 145 KiB [emitted] [compared for emit] [minimized] (name: application) 2 related assets
+orphan modules 120 KiB [orphan] 32 modules
+runtime modules 1.25 KiB 5 modules
+cacheable modules 397 KiB
+  modules by path ../../../../../opt/hwf-deps/node_modules/ 277 KiB
+    ../../../../../opt/hwf-deps/node_modules/rails-ujs/lib/assets/compile...(truncated) 26.9 KiB [built] [code generated]
+    ../../../../../opt/hwf-deps/node_modules/jquery/dist-module/jquery.module.js 250 KiB [built] [code generated]
+    ../../../../../opt/hwf-deps/node_modules/jquery/dist/wrappers/jquery.bundler-req...(truncated) 189 bytes [built] [code generated]
+  modules by path ./app/javascript/ 120 KiB
+    ./app/javascript/application.js + 31 modules 120 KiB [built] [code generated]
+    ./app/javascript/modules/module_loader.js 688 bytes [built] [code generated]
+webpack 5.112.2 compiled successfully in 3672 ms
+booted test
+runtime_flags:
++ none
+--- stage Build finished exit=0 ---
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Unit test)
+[Pipeline] sh
+Run options: exclude {smoke: true}
+
+Randomized with seed 29605
+.........................................................................................................................................................................................................................................................................................................................................F..................................................................................................................................................................................................................................................FFFF....................................................................................................................................................................
+
+Failures:
+
+  1) Views::Summary#income_text when the income is below the thresholds returns copy saying the applicant earns less than the calculated threshold
+     Failure/Error: expect(subject).to eql('Less than £2,140')
+
+       expected: "Less than £2,140"
+            got: "Less than £0"
+
+       (compared using eql?)
+     # ./spec/models/views/summary_spec.rb:139:in 'block (4 levels) in <main>'
+     # /usr/local/bundle/ruby/4.0.0/gems/webmock-3.34.0/lib/webmock/rspec.rb:39:in 'block (2 levels) in <main>'
+
+  2) Views::IncomeThresholds#min_threshold when the applicant is single with kids calculates the right minimum threshold
+     Failure/Error: expect(subject).to eq 1700
+
+       expected: 1700
+            got: 0
+
+       (compared using ==)
+     # ./spec/models/views/income_thresholds_spec.rb:25:in 'block (4 levels) in <main>'
+     # /usr/local/bundle/ruby/4.0.0/gems/webmock-3.34.0/lib/webmock/rspec.rb:39:in 'block (2 levels) in <main>'
+
+  3) Views::IncomeThresholds#min_threshold when the applicant is married without kids calculates the right minimum threshold
+     Failure/Error: expect(subject).to eq 1345
+
+       expected: 1345
+            got: 0
+
+       (compared using ==)
+     # ./spec/models/views/income_thresholds_spec.rb:34:in 'block (4 levels) in <main>'
+     # /usr/local/bundle/ruby/4.0.0/gems/webmock-3.34.0/lib/webmock/rspec.rb:39:in 'block (2 levels) in <main>'
+
+  4) Views::IncomeThresholds#min_threshold when the applicant is single without kids calculates the right minimum threshold
+     Failure/Error: expect(subject).to eq 1170
+
+       expected: 1170
+            got: 0
+
+       (compared using ==)
+     # ./spec/models/views/income_thresholds_spec.rb:16:in 'block (4 levels) in <main>'
+     # /usr/local/bundle/ruby/4.0.0/gems/webmock-3.34.0/lib/webmock/rspec.rb:39:in 'block (2 levels) in <main>'
+
+  5) Views::IncomeThresholds#min_threshold when the applicant is married with kids calculates the right minimum threshold
+     Failure/Error: expect(subject).to eq 1875
+
+       expected: 1875
+            got: 0
+
+       (compared using ==)
+     # ./spec/models/views/income_thresholds_spec.rb:43:in 'block (4 levels) in <main>'
+     # /usr/local/bundle/ruby/4.0.0/gems/webmock-3.34.0/lib/webmock/rspec.rb:39:in 'block (2 levels) in <main>'
+
+Top 10 slowest examples (9.44 seconds, 25.2% of total time):
+  Changing answers from the summary page the application can be submitted once the flagged questions are answered
+    1.49 seconds ./spec/features/summary_changes_spec.rb:66
+  As a user when accessing the "marital_status" page for "Help with fees" not completing the page correctly I expect to be shown the "marital_status" page with error block
+    1.26 seconds ./spec/features/pages/marital_status_question_spec.rb:23
+  Changing answers from the summary page the application cannot be submitted with missing partner answers
+    0.99856 seconds ./spec/features/summary_changes_spec.rb:94
+  Changing answers from the summary page the HO number is gone once an NI number is given
+    0.96012 seconds ./spec/features/summary_changes_spec.rb:46
+  As a user when accessing the "applicant-address" page for "Help with fees" not completing the page correctly by omitting the address I expect to be shown the "applicant-address" page with error block
+    0.8955 seconds ./spec/features/pages/applicant_address_question_spec.rb:27
+  As a user when accessing the "applicant-address" page for "Help with fees" not completing the page correctly by omitting the address I expect the fields to have specific errors
+    0.80335 seconds ./spec/features/pages/applicant_address_question_spec.rb:31
+  Changing answers from the summary page the unanswered partner questions are flagged on the summary
+    0.79769 seconds ./spec/features/summary_changes_spec.rb:56
+  As a user when accessing the "summary" page for "Help with fees" change links the change links take me to the correct page
+    0.76313 seconds ./spec/features/pages/summary_spec.rb:105
+  As a user when accessing the "summary" page for "Help with fees" after answering no to all of the contact options I expect confirmation
+    0.74947 seconds ./spec/features/pages/summary_spec.rb:99
+  As a user when accessing the "applicant-address" page for "Help with fees" not completing the page correctly by omitting the postcode I expect to be shown the "applicant-address" page with error block
+    0.72049 seconds ./spec/features/pages/applicant_address_question_spec.rb:42
+
+Top 10 slowest example groups:
+  Changing answers from the summary page
+    1.06 seconds average (4.25 seconds / 4 examples) ./spec/features/summary_changes_spec.rb:3
+  As a user
+    0.72681 seconds average (3.63 seconds / 5 examples) ./spec/features/pages/applicant_address_question_spec.rb:3
+  As a user
+    0.66591 seconds average (2 seconds / 3 examples) ./spec/features/pages/contact_question_spec.rb:3
+  As a user
+    0.65362 seconds average (1.96 seconds / 3 examples) ./spec/features/pages/marital_status_question_spec.rb:3
+  As a user
+    0.65253 seconds average (3.26 seconds / 5 examples) ./spec/features/pages/summary_spec.rb:3
+  As a user
+    0.61844 seconds average (3.09 seconds / 5 examples) ./spec/features/pages/personal_details_question_spec.rb:3
+  As a user
+    0.55711 seconds average (3.34 seconds / 6 examples) ./spec/features/pages/dob_question_spec.rb:3
+  As a user
+    0.52915 seconds average (3.7 seconds / 7 examples) ./spec/features/pages/probate_question_spec.rb:3
+  As a user
+    0.51927 seconds average (2.08 seconds / 4 examples) ./spec/features/pages/claim_question_spec.rb:3
+  As a user
+    0.47417 seconds average (1.42 seconds / 3 examples) ./spec/features/pages/benefits_question_spec.rb:3
+
+Finished in 37.45 seconds (files took 3.63 seconds to load)
+740 examples, 5 failures
+
+Failed examples:
+
+rspec ./spec/models/views/summary_spec.rb:138 # Views::Summary#income_text when the income is below the thresholds returns copy saying the applicant earns less than the calculated threshold
+rspec ./spec/models/views/income_thresholds_spec.rb:24 # Views::IncomeThresholds#min_threshold when the applicant is single with kids calculates the right minimum threshold
+rspec ./spec/models/views/income_thresholds_spec.rb:33 # Views::IncomeThresholds#min_threshold when the applicant is married without kids calculates the right minimum threshold
+rspec ./spec/models/views/income_thresholds_spec.rb:15 # Views::IncomeThresholds#min_threshold when the applicant is single without kids calculates the right minimum threshold
+rspec ./spec/models/views/income_thresholds_spec.rb:42 # Views::IncomeThresholds#min_threshold when the applicant is married with kids calculates the right minimum threshold
+
+Randomized with seed 29605
+
+runtime_flags:
++ none
+--- stage Unit test finished exit=1 ---
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Feature test)
+Stage "Feature test" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] sh
+[Pipeline] junit
+Recording test results
+[Checks API] No suitable checks publisher found.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+ERROR: script returned exit code 1
+Finished: FAILURE

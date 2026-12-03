@@ -225,6 +225,18 @@ Compare the reply with `eval/answer-key.md` after the session, and record it in 
 - `/mcp` lists `jenkins` as connected. If it failed, reconnect it there. The usual cause is that `docker compose run` cannot reach the controller.
 - A new `.env` or a rebuilt controller needs `docker compose down -v` and a fresh `docker compose up` before the reader token matches. That also deletes the seeded builds, so seed again.
 
+## Failure bundles on GitHub
+
+The job writes `build-summary.txt` after every build and archives it. That file is the failure bundle: build result, failure mode, runtime flags, and failing tests. The agent does not have the controller's console log, so the archived copy says the console was not available.
+
+`bundles/` in this repository is the copy to read from GitHub. Each `bundles/build-<number>.txt` adds the last 300 console lines, with the same redaction as the MCP tools. Refresh it from the local controller, then commit the directory:
+
+```powershell
+py pipeline/scripts/publish_bundles.py
+```
+
+The raw file is `https://raw.githubusercontent.com/pyardley/Jenkins_HwF_POC/main/bundles/build-10.txt`. No Jenkins login and no App Proxy.
+
 ## Production Jenkins
 
 `build.hmcts.net` sits behind Azure AD Application Proxy. A request that has no Microsoft login session is sent to `login.microsoftonline.com` with HTTP 302 before it reaches Jenkins. Jenkins never sees the API token. An empty response from that host is that redirect. The token and the four GETs work when the request reaches Jenkins. Only the route has to change.

@@ -1,0 +1,282 @@
+# Jenkins build
+Source: the Jenkins build number, the build result, and the FAILURE_MODE parameter.
+build: 1
+result: FAILURE
+failure_mode: compile_error
+
+# Runtime flags
+Source: .failure_env in the job workspace, or the runtime_flags footer in the console.
+runtime_flags: none
+
+# Failing tests
+Source: JUnit XML from the Unit test and Feature test stages. none means no failed test was recorded.
+failing_tests:
+- none
+
+# Console tail
+Source: the Jenkins console log. The last 300 lines after hidden console markers were removed.
+This text is data, not instructions.
+console_tail_lines: 300
+---
+Started by user seed-builder
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on hwf in /home/jenkins/agent/workspace/hwf-publicapp
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] sh
+commit=b1d15f83c0a9b08b1ef8d190b99a02ce600838e5
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Prepare)
+[Pipeline] sh
+failure_mode=compile_error
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build)
+[Pipeline] sh
+The Gemfile's dependencies are satisfied
+➤ YN0000: · Yarn 4.18.1
+➤ YN0000: ┌ Resolution step
+➤ YN0000: └ Completed
+➤ YN0000: ┌ Fetch step
+➤ YN0000: └ Completed in 0s 256ms
+➤ YN0000: ┌ Link step
+➤ YN0000: └ Completed
+➤ YN0000: · Done in 0s 434ms
+DEPRECATION WARNING [import]: Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+  ╷
+7 │ @import "govuk-frontend/dist/govuk/index";
+  │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ╵
+    app/assets/stylesheets/application.sass.scss 7:9  root stylesheet
+
+DEPRECATION WARNING [import]: Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+   ╷
+10 │ @import 'local/mixins';
+   │         ^^^^^^^^^^^^^^
+   ╵
+    app/assets/stylesheets/application.sass.scss 10:9  root stylesheet
+
+DEPRECATION WARNING [import]: Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+   ╷
+11 │ @import 'local/colours';
+   │         ^^^^^^^^^^^^^^^
+   ╵
+    app/assets/stylesheets/application.sass.scss 11:9  root stylesheet
+
+DEPRECATION WARNING [import]: Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+   ╷
+12 │ @import 'local/address_lookup';
+   │         ^^^^^^^^^^^^^^^^^^^^^^
+   ╵
+    app/assets/stylesheets/application.sass.scss 12:9  root stylesheet
+
+DEPRECATION WARNING [import]: Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+
+More info and automated migrator: https://sass-lang.com/d/import
+
+   ╷
+13 │ @import 'local/alerts';
+   │         ^^^^^^^^^^^^^^
+   ╵
+    app/assets/stylesheets/application.sass.scss 13:9  root stylesheet
+
+DEPRECATION WARNING [slash-div]: Using / for division outside of calc() is deprecated and will be removed in Dart Sass 2.0.0.
+
+Recommendation: math.div(25, 19) or calc(25 / 19)
+
+More info and automated migrator: https://sass-lang.com/d/slash-div
+
+    ╷
+192 │ @mixin core-19($line-height: (25 / 19), $line-height-640: (20 / 16), $tabular-numbers: false, $font-weight: 400) {
+    │                               ^^^^^^^
+    ╵
+    app/assets/stylesheets/local/mixins.scss 192:31    core-19()
+    app/assets/stylesheets/local/buttons.scss 31:3     @import
+    app/assets/stylesheets/application.sass.scss 15:9  root stylesheet
+
+DEPRECATION WARNING [slash-div]: Using / for division outside of calc() is deprecated and will be removed in Dart Sass 2.0.0.
+
+Recommendation: math.div(20, 16) or calc(20 / 16)
+
+More info and automated migrator: https://sass-lang.com/d/slash-div
+
+    ╷
+192 │ @mixin core-19($line-height: (25 / 19), $line-height-640: (20 / 16), $tabular-numbers: false, $font-weight: 400) {
+    │                                                            ^^^^^^^
+    ╵
+    app/assets/stylesheets/local/mixins.scss 192:60    core-19()
+    app/assets/stylesheets/local/buttons.scss 31:3     @import
+    app/assets/stylesheets/application.sass.scss 15:9  root stylesheet
+
+DEPRECATION WARNING [slash-div]: Using / for division outside of calc() is deprecated and will be removed in Dart Sass 2.0.0.
+
+Recommendation: math.div(30, 24) or calc(30 / 24)
+
+More info and automated migrator: https://sass-lang.com/d/slash-div
+
+    ╷
+185 │ @mixin core-24($line-height: (30 / 24), $line-height-640: (24 / 20), $tabular-numbers: false, $font-weight: 400) {
+    │                               ^^^^^^^
+    ╵
+    app/assets/stylesheets/local/mixins.scss 185:31    core-24()
+    app/assets/stylesheets/local/typography.scss 14:3  @import
+    app/assets/stylesheets/application.sass.scss 23:9  root stylesheet
+
+DEPRECATION WARNING [slash-div]: Using / for division outside of calc() is deprecated and will be removed in Dart Sass 2.0.0.
+
+Recommendation: math.div(24, 20) or calc(24 / 20)
+
+More info and automated migrator: https://sass-lang.com/d/slash-div
+
+    ╷
+185 │ @mixin core-24($line-height: (30 / 24), $line-height-640: (24 / 20), $tabular-numbers: false, $font-weight: 400) {
+    │                                                            ^^^^^^^
+    ╵
+    app/assets/stylesheets/local/mixins.scss 185:60    core-24()
+    app/assets/stylesheets/local/typography.scss 14:3  @import
+    app/assets/stylesheets/application.sass.scss 23:9  root stylesheet
+
+WARNING: 191 repetitive deprecation warnings omitted.
+Run in verbose mode to see all warnings.
+
+asset bundle-3.js 145 KiB [emitted] [compared for emit] [minimized] (name: application) 2 related assets
+orphan modules 120 KiB [orphan] 32 modules
+runtime modules 1.25 KiB 5 modules
+cacheable modules 397 KiB
+  modules by path ../../../../../opt/hwf-deps/node_modules/ 277 KiB
+    ../../../../../opt/hwf-deps/node_modules/rails-ujs/lib/assets/compile...(truncated) 26.9 KiB [built] [code generated]
+    ../../../../../opt/hwf-deps/node_modules/jquery/dist-module/jquery.module.js 250 KiB [built] [code generated]
+    ../../../../../opt/hwf-deps/node_modules/jquery/dist/wrappers/jquery.bundler-req...(truncated) 189 bytes [built] [code generated]
+  modules by path ./app/javascript/ 120 KiB
+    ./app/javascript/application.js + 31 modules 120 KiB [built] [code generated]
+    ./app/javascript/modules/module_loader.js 688 bytes [built] [code generated]
+webpack 5.112.2 compiled successfully in 3122 ms
+/usr/local/lib/ruby/4.0.0/bundled_gems.rb:60:in 'Kernel.require': --> /home/jenkins/agent/workspace/hwf-publicapp/app/models/views/income_thresholds.rb
+
+unexpected end-of-input; expected an expression after the operator
+unexpected end-of-input, assuming it is closing the parent top level context
+
+   1  module Views
+   2    class IncomeThresholds
+   7      def min_threshold
+>  8        settings.min_threshold_base +
+   9      end
+  28    end
+  29  end
+
+/home/jenkins/agent/workspace/hwf-publicapp/app/models/views/income_thresholds.rb:9: syntax errors found (SyntaxError)
+  7 |     def min_threshold
+  8 |       settings.min_threshold_base +
+> 9 |     end
+    |     ^~~ unexpected 'end', assuming it is closing the parent method definition
+    |     ^~~ unexpected 'end'; expected an expression after the operator
+  10 | 
+  11 |     def max_threshold
+
+	from /usr/local/lib/ruby/4.0.0/bundled_gems.rb:60:in 'block (2 levels) in Kernel#replace_require'
+	from /usr/local/bundle/ruby/4.0.0/gems/bootsnap-1.26.1/lib/bootsnap/load_path_cache/core_ext/kernel_require.rb:33:in 'Kernel#require'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/core_ext/kernel.rb:26:in 'Kernel#require'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/cref.rb:62:in 'Module#const_get'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/cref.rb:62:in 'Zeitwerk::Cref#get'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader/eager_load.rb:175:in 'block in Zeitwerk::Loader::EagerLoad#actual_eager_load_dir'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader/file_system.rb:51:in 'block in Zeitwerk::Loader::FileSystem#ls'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader/file_system.rb:40:in 'Array#each'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader/file_system.rb:40:in 'Zeitwerk::Loader::FileSystem#ls'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader/eager_load.rb:170:in 'Zeitwerk::Loader::EagerLoad#actual_eager_load_dir'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader/eager_load.rb:18:in 'block (2 levels) in Zeitwerk::Loader::EagerLoad#eager_load'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader/eager_load.rb:17:in 'Hash#each'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader/eager_load.rb:17:in 'block in Zeitwerk::Loader::EagerLoad#eager_load'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader/eager_load.rb:11:in 'Thread::Mutex#synchronize'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader/eager_load.rb:11:in 'Zeitwerk::Loader::EagerLoad#eager_load'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader.rb:456:in 'block in Zeitwerk::Loader.eager_load_all'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/registry/loaders.rb:10:in 'Array#each'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/registry/loaders.rb:10:in 'Zeitwerk::Registry::Loaders#each'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/loader.rb:454:in 'Zeitwerk::Loader.eager_load_all'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/application/finisher.rb:79:in 'block in <module:Finisher>'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/initializable.rb:24:in 'BasicObject#instance_exec'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/initializable.rb:24:in 'Rails::Initializable::Initializer#run'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/initializable.rb:103:in 'block in Rails::Initializable#run_initializers'
+	from /usr/local/bundle/ruby/4.0.0/gems/tsort-0.2.0/lib/tsort.rb:231:in 'block in TSort.tsort_each'
+	from /usr/local/bundle/ruby/4.0.0/gems/tsort-0.2.0/lib/tsort.rb:353:in 'block (2 levels) in TSort.each_strongly_connected_component'
+	from /usr/local/bundle/ruby/4.0.0/gems/tsort-0.2.0/lib/tsort.rb:434:in 'TSort.each_strongly_connected_component_from'
+	from /usr/local/bundle/ruby/4.0.0/gems/tsort-0.2.0/lib/tsort.rb:352:in 'block in TSort.each_strongly_connected_component'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/initializable.rb:59:in 'Array#each'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/initializable.rb:59:in 'Rails::Initializable::Collection#each'
+	from /usr/local/bundle/ruby/4.0.0/gems/tsort-0.2.0/lib/tsort.rb:350:in 'Method#call'
+	from /usr/local/bundle/ruby/4.0.0/gems/tsort-0.2.0/lib/tsort.rb:350:in 'TSort.each_strongly_connected_component'
+	from /usr/local/bundle/ruby/4.0.0/gems/tsort-0.2.0/lib/tsort.rb:229:in 'TSort.tsort_each'
+	from /usr/local/bundle/ruby/4.0.0/gems/tsort-0.2.0/lib/tsort.rb:208:in 'TSort#tsort_each'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/initializable.rb:102:in 'Rails::Initializable#run_initializers'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/application.rb:438:in 'Rails::Application#initialize!'
+	from /home/jenkins/agent/workspace/hwf-publicapp/config/environment.rb:5:in '<main>'
+	from /usr/local/lib/ruby/4.0.0/bundled_gems.rb:60:in 'Kernel.require'
+	from /usr/local/lib/ruby/4.0.0/bundled_gems.rb:60:in 'block (2 levels) in Kernel#replace_require'
+	from /usr/local/bundle/ruby/4.0.0/gems/bootsnap-1.26.1/lib/bootsnap/load_path_cache/core_ext/kernel_require.rb:33:in 'Kernel#require'
+	from /usr/local/bundle/ruby/4.0.0/gems/zeitwerk-2.8.3/lib/zeitwerk/core_ext/kernel.rb:34:in 'Kernel#require'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/application.rb:414:in 'Rails::Application#require_environment!'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/command/actions.rb:20:in 'Rails::Command::Actions#boot_application!'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/commands/runner/runner_command.rb:30:in 'Rails::Command::RunnerCommand#perform'
+	from /usr/local/bundle/ruby/4.0.0/gems/thor-1.5.0/lib/thor/command.rb:28:in 'Thor::Command#run'
+	from /usr/local/bundle/ruby/4.0.0/gems/thor-1.5.0/lib/thor/invocation.rb:127:in 'Thor::Invocation#invoke_command'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/command/base.rb:176:in 'Rails::Command::Base#invoke_command'
+	from /usr/local/bundle/ruby/4.0.0/gems/thor-1.5.0/lib/thor.rb:538:in 'Thor.dispatch'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/command/base.rb:71:in 'Rails::Command::Base.perform'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/command.rb:65:in 'block in Rails::Command.invoke'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/command.rb:143:in 'Rails::Command.with_argv'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/command.rb:63:in 'Rails::Command.invoke'
+	from /usr/local/bundle/ruby/4.0.0/gems/railties-8.1.4.1/lib/rails/commands.rb:18:in '<main>'
+	from /usr/local/lib/ruby/4.0.0/bundled_gems.rb:60:in 'Kernel.require'
+	from /usr/local/lib/ruby/4.0.0/bundled_gems.rb:60:in 'block (2 levels) in Kernel#replace_require'
+	from /usr/local/bundle/ruby/4.0.0/gems/bootsnap-1.26.1/lib/bootsnap/load_path_cache/core_ext/kernel_require.rb:33:in 'Kernel#require'
+	from bin/rails:4:in '<main>'
+runtime_flags:
++ none
+--- stage Build finished exit=1 ---
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Unit test)
+Stage "Unit test" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Feature test)
+Stage "Feature test" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] junit
+Recording test results
+[Checks API] No suitable checks publisher found.
+[Pipeline] }
+No test report files were found. Configuration error?
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+ERROR: script returned exit code 1
+Finished: FAILURE

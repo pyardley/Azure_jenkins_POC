@@ -100,6 +100,8 @@ if [[ -z "$found" ]]; then
 fi
 '''
             junit allowEmptyResults: true, testResults: 'tmp/test/**/*.xml'
+            sh "python3 /workspace/pipeline/scripts/write_summary.py --build-number '${BUILD_NUMBER}' --result '${currentBuild.currentResult}' --failure-mode '${params.FAILURE_MODE}' --junit '${WORKSPACE}/tmp/test' --workspace '${WORKSPACE}' --output '${WORKSPACE}/build-summary.txt'"
+            archiveArtifacts artifacts: 'build-summary.txt'
         }
     }
 }
