@@ -26,6 +26,14 @@ The agent needs Python 3. The scripts use the standard library only. No extra pa
 
 The MCP reads a private repository with a separate `BUNDLE_GITHUB_READ_TOKEN` in its own environment. An empty value leaves the public repository on an anonymous request. That read token is not one of the files above.
 
+## GitHub App as the writer
+
+`hmcts-jenkins-d-to-i` can supply the credential that writes the summary. It cannot replace the private repository. A GitHub App has no files of its own. The [HMCTS Jenkins GitHub Apps runbook](https://hmcts.github.io/ops-runbooks/jenkins/jenkins-github-apps.html) says Jenkins already uses this app to scan the D–I organisation folder, which is how it discovers repositories such as `hwf-staffapp`. The result shown on a commit is a short status on that application repository, plus a link back to Jenkins. That status is not the summary.
+
+`publish_bundle.py` writes with `Authorization: Bearer` to `PUT /repos/{owner}/{repo}/contents/{path}` on `api.github.com`. An installation token from the app can make that same call when the app has Contents write on the destination repository. The runbook does not record that permission. PlatOps have to confirm it, or grant it, before this replaces `BUNDLE_GITHUB_TOKEN`.
+
+The files still land in a repository. For the staff app that directory is `HwF/staffapp`, set with `BUNDLE_GITHUB_DIR`. The MCP keeps using `BUNDLE_GITHUB_READ_TOKEN` to read them. The application repository is a poor destination, because every build would add a summary to the staff-app history.
+
 ## Post step
 
 Run this on the agent, in the job workspace, after the tests have finished. Jenkins already sets `BUILD_NUMBER`. `WORKSPACE` defaults to the current directory.
