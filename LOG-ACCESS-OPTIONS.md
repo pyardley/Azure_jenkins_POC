@@ -4,13 +4,15 @@ Date: 4 December 2026. Scope: ways for Claude to read build logs from a Jenkins 
 
 ## Summary
 
-Ten routes are compared below. They fall into three groups: Jenkins pushes a summary out, Claude's side pulls from Jenkins, or a person carries the log across.
+Fifteen routes are compared below. They fall into four groups: Jenkins pushes a summary out, Claude's side pulls from Jenkins, a person carries the log across, and the remaining ways to call the Jenkins API directly.
 
 Pushing is still the right design. It is what this repository does, and it is the only group that needs no route into Jenkins and gives two redaction passes. For live use, the store should move from a personal GitHub repository to an Azure Blob Storage container in the HMCTS tenant (option 2). That removes both long-lived secrets, ties read access to each person's Entra sign-in, and gives real deletion.
 
 Pulling through the application proxy with a Microsoft token (option 5) does not work as Jenkins is configured today. There are two Entra layers, and passing the first does not identify the caller to the second. A signed-in request that had passed the proxy was answered by Jenkins as `anonymous`.
 
 If a live, team-wide service is wanted later, a relay MCP inside the HMCTS network (option 7) is the sound way to do it. It is also the most work.
+
+Direct access to the Jenkins API is possible, but not from outside as things stand. A request has to satisfy both layers, and one request cannot carry both a Microsoft token and a Jenkins API token. Every direct route therefore skips the proxy, borrows a browser session, or puts something in the middle that swaps the credential. A gateway that swaps the credential (option 14) is the soundest of those. Group D covers them.
 
 | # | Option | Credential on the Claude side | Redaction before the model | Copy of the log at rest | Needs from HMCTS | Verdict |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -24,6 +26,11 @@ If a live, team-wide service is wanted later, a relay MCP inside the HMCTS netwo
 | 8 | Claude in Chrome | The whole signed-in browser session | None | None | Approval for the extension | One-off look only |
 | 9 | Manual download | None | One pass, or two when the archived summary is used | A file on the laptop | Nothing | Fallback |
 | 10 | Copied sign-in cookie | The user's full session | None | None | Nothing | Do not use |
+| 11 | Local MCP with its own browser session | The user's full session, kept in a browser profile | One pass | None | Agreement that a program may use a signed-in session | Needs no HMCTS change, but needs agreement first. Untested |
+| 12 | Entra Private Access with a Jenkins API token | The user's API token, all their permissions, no expiry | One pass | None | Private Access licences, a client on each device, an app definition | Better than a VPN bypass, if HMCTS has it |
+| 13 | Second proxy route without pre-authentication | The user's API token | One pass | None | A passthrough publication of Jenkins | Do not ask for this |
+| 14 | Gateway that swaps the credential | The user's Entra sign-in to the gateway only | One pass | None | A gateway, a read-only Jenkins identity, a security review | Best direct route. Needs PlatOps |
+| 15 | Jenkins MCP Server plugin | Whatever the route beneath it uses | None | None | A plugin on production Jenkins, plus a route | Does not solve the route, and adds write tools |
 
 ## What is in the way
 
@@ -298,6 +305,133 @@ The developer opens the build in the browser and downloads either the console te
 
 Copying the proxy and Jenkins cookies out of the browser would let a script through both layers. `README.md` already rejects this. The cookie is the developer's whole session, it expires within hours, it defeats the device checks Conditional Access relies on, and copying it is likely to breach acceptable use. Do not use it.
 
+## Group D: More ways to call the Jenkins API directly
+
+Can `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail` call Jenkins itself instead of reading a published summary? Yes, and the code is the easy part. The four tools map onto the four GETs in `API.md`. The MCP made those calls until commit `ca64175`, and that client is still in the git history.
+
+The route is the hard part. A direct call has to satisfy both layers:
+
+| Layer | Accepts |
+| :--- | :--- |
+| 1. Application proxy | A Microsoft sign-in, as a browser cookie or a Bearer token |
+| 2. Jenkins | A Jenkins browser session, or a Jenkins API token sent as Basic credentials |
+
+A request has one `Authorization` header, so it cannot carry a Microsoft token for layer 1 and an API token for layer 2. No Jenkins sign-in plugin was found that accepts an Entra Bearer token in place of an API token. That leaves four ways through:
+
+- Skip layer 1: options 6, 12, and 13.
+- Satisfy both layers the way a browser does: option 11.
+- Put something in the middle that swaps the credential: options 7 and 14.
+- Move the tools into Jenkins: option 15, which still needs one of the routes above.
+
+Options 5, 6, and 7 in Group B are direct routes too. These are the rest. All of them share Group B's trade-off: live data and no pipeline change, in exchange for raw logs leaving Jenkins and a single redaction pass.
+
+### 11. Local MCP that keeps its own signed-in browser session
+
+The MCP starts a dedicated browser profile on the developer's machine. The developer signs in to Microsoft in that window once, as they do now. Both layers are then satisfied the way they are for a person, with the proxy's cookie and a Jenkins session. The MCP makes the four allow-listed GETs inside that browser and returns redacted text. The model never sees a page and cannot steer the browser.
+
+**Advantages**
+
+- The only direct route that needs no change from HMCTS.
+- Read-only by construction. The MCP can request four fixed paths and nothing else, unlike option 8, where the whole page and its buttons are in reach.
+- The sign-in, including MFA, is done by the person. No cookie is copied into another tool, unlike option 10.
+- Live data, any build, and the full console.
+- The skill and the four tool names stay as they are.
+
+**Disadvantages**
+
+- The browser profile on disk holds the developer's whole session for both layers. In what it holds, this is close to option 10.
+- A program is using a person's signed-in session. Whether HMCTS acceptable use allows that needs asking before anything is built.
+- The session lasts hours. The developer has to sign in again when it lapses, so nothing runs unattended.
+- If Conditional Access requires a managed browser or a compliant device, an automated browser may be refused.
+- It cannot run in the current container, which runs as `nobody` with no display. It would run on the host, with a browser automation library and a browser added to the pinned dependencies.
+- It breaks whenever the sign-in pages change.
+- Raw logs reach the laptop before redaction.
+- Local MCP only.
+
+**Needs:** agreement from HMCTS security that this use of a signed-in session is acceptable. Untested.
+
+### 12. Entra Private Access with a Jenkins API token
+
+Entra Private Access puts a client on the device that tunnels traffic to Jenkins's internal address. Entra checks the user and the device when the tunnel is authorised, and there is no sign-in page in the HTTP path. A Jenkins API token sent as Basic credentials then reaches Jenkins untouched. The MCP makes the four GETs with it.
+
+**Advantages**
+
+- It keeps the Entra sign-in, MFA, and device checks, which a plain VPN bypass in option 6 gives up.
+- Any HTTP client works, so the restored Jenkins client needs only a host and a token.
+- No app registration for the MCP and no new service to run.
+
+**Disadvantages**
+
+- It is a platform rollout: licences, a client on every device, and an application definition for Jenkins. HMCTS may not have it.
+- Everything said about the API token in option 6 still applies. It does not expire, it cannot be scoped, and it carries all the developer's permissions unless a read-only Entra account is created.
+- The token sits on the laptop, and raw logs reach the laptop before redaction.
+- Local MCP only.
+
+**Needs:** Private Access in the HMCTS tenant with Jenkins published through it, and ideally a read-only Entra account.
+
+### 13. A second proxy route without pre-authentication
+
+The application proxy can publish an application in passthrough mode, with no Microsoft sign-in. A second hostname published that way would let a Jenkins API token straight through to layer 2.
+
+**Advantages**
+
+- The simplest change to describe. One publication, and the four GETs work from anywhere.
+- It would work from a hosted service as well as a laptop.
+
+**Disadvantages**
+
+- It removes layer 1. Jenkins would be on the internet behind nothing but API tokens that never expire, with no MFA and no device check.
+- The proxy cannot limit the route to four GETs. The API lives under the same paths as the rest of Jenkins, so the whole controller is exposed, including to any Jenkins vulnerability.
+- Limiting it properly needs a gateway in front, which is option 14.
+- PlatOps put the proxy there on purpose. This asks them to undo it.
+
+**Needs:** nothing worth asking for. Listed so that it is not proposed later.
+
+### 14. Gateway that swaps the credential
+
+A gateway such as Azure API Management is published in front of the Jenkins API. It validates the caller's Entra token, allows only the four GET shapes, replaces the `Authorization` header with a read-only Jenkins API token held in Key Vault, and forwards the request to Jenkins's internal address. The MCP on the laptop calls the gateway with the developer's Entra sign-in. This solves the one-header problem in the middle: Microsoft token in, Jenkins token out.
+
+**Advantages**
+
+- The four tools call the Jenkins API directly, with the same requests as `API.md`.
+- The Jenkins credential never leaves HMCTS and is never on a laptop.
+- Read-only twice over: the gateway passes four GET shapes, and the Jenkins identity behind it can only read.
+- Each developer signs in as themselves, with MFA and Conditional Access, and every call is logged and can be rate-limited.
+- It is configuration, not a service to write and patch. That makes it less to own than option 7.
+- A gateway can also accept application tokens, so an unattended caller becomes possible.
+- No VPN and no pipeline change.
+
+**Disadvantages**
+
+- It is a second front door to Jenkins. It needs a security review, and the same Conditional Access policies as the first door.
+- It needs PlatOps: the gateway, network access from it to Jenkins, an app registration, and a read-only Entra account for Jenkins.
+- Gateways cost money to run.
+- Raw logs reach the laptop, and the only redaction pass is the one in the local MCP. Option 7 redacts centrally. This does not.
+- The MCP needs an Entra sign-in inside its container, the same problem as option 2.
+- A claude.ai custom connector still needs a hosted MCP. The gateway speaks REST, not MCP.
+
+**Needs:** a gateway, an app registration, a read-only Jenkins identity, and a security review.
+
+### 15. Jenkins MCP Server plugin
+
+The Jenkins community publishes an [MCP Server plugin](https://plugins.jenkins.io/mcp-server/) that makes Jenkins itself an MCP server at `/mcp-server/mcp`. Clients authenticate with a Jenkins API token as Basic credentials. Its tools include `getBuild`, `getBuildLog`, and `getTestResults`, which cover what the four tools here do.
+
+**Advantages**
+
+- No MCP server to write or maintain. The Jenkins community maintains it.
+- The log tool pages and searches the whole console. It is not limited to a fixed tail.
+- Jenkins enforces each caller's own permissions.
+
+**Disadvantages**
+
+- It does not solve the route. The endpoint sits behind both layers like any other Jenkins URL, so it still needs a route such as option 6 or 12 underneath.
+- No redaction. Console text and test output go to the model as Jenkins holds them. Adding redaction means a local MCP in front, and then the plugin saves little.
+- It is not read-only. The tools include `triggerBuild`, `rebuildBuild`, and `replayBuild`. With a developer's token, which has `Job/Build`, an injected log line could ask the model to start a build. Its documentation describes no read-only mode, so the limit would have to be a read-only Jenkins identity.
+- It cannot be limited to one job or four calls. It exposes every job the caller can see, and the system log to callers with `Overall/SystemRead`.
+- It is one more plugin on production Jenkins, which is a PlatOps decision. Whether it is already installed is not known.
+
+**Needs:** the plugin on production Jenkins, a route, and a read-only identity.
+
 ## Recommendation
 
 1. **Keep pushing.** It is the only group where neither Entra layer is a problem, the reader holds no Jenkins credential, and the text is redacted twice.
@@ -305,6 +439,7 @@ Copying the proxy and Jenkins cookies out of the browser would let a script thro
 3. **Do not build option 5.** Jenkins answered a request that had passed the proxy as `anonymous`. The route is closed unless PlatOps change how production Jenkins authenticates, and that is a larger request than anything option 2 needs.
 4. **Treat option 7 as the later step** if a team wants live access from any Claude surface. It can sit beside the push design.
 5. **Keep option 9 as the fallback**, and use option 8 only for a one-off look.
+6. **If direct access to the Jenkins API is the goal, ask for option 14.** It is the only direct route where the developer's laptop holds no Jenkins credential and the read-only limit does not depend on the model behaving. Option 6 or 12 is the smaller step if a route past the proxy already exists, with a read-only account. Option 11 needs nothing from PlatOps, but do not build it without agreement from HMCTS security. Do not ask for option 13, and do not use option 15 with a developer's own token.
 
 ## Questions for PlatOps
 
@@ -313,11 +448,18 @@ Copying the proxy and Jenkins cookies out of the browser would let a script thro
 - What is written to the `buildlog-storage-account` today? If console logs are already there, option 2 may be mostly a reader.
 - Jenkins does not take the caller's identity from the proxy today. Is there any appetite to change that, or to have Jenkins accept an Entra Bearer token?
 - Does the proxy accept application-only tokens?
+- Would a gateway in front of the Jenkins API be considered, limited to four GETs and a read-only identity?
+- Can a read-only Entra account be created for Jenkins, in a group with only `Overall/Read` and `Job/Read`?
+- Is Entra Private Access in use or planned?
+- Is the Jenkins MCP Server plugin installed or planned?
+- Is a local program allowed to use a developer's own signed-in browser session to read Jenkins?
 - Which Claude plan and surfaces are approved for build output from a service that handles applicant data?
 
 ## What was checked and what was not
 
 - Checked: the anonymous 302 from `build.hmcts.net`, the public Jenkins configuration in `hmcts/cnp-flux-config`, Microsoft's and Anthropic's published documentation, and this repository.
 - Checked by Paul in his own browser: a request that passed the proxy after a Microsoft sign-in reached Jenkins as `anonymous`.
-- Not checked: no Bearer token and no Jenkins API token was sent to `build.hmcts.net`. Options 2, 3, 6, and 7 are untested designs. Option 5 was not built, and the test above is the reason not to.
+- Not checked: no Bearer token and no Jenkins API token was sent to `build.hmcts.net`. Options 2, 3, 6, 7, and 11 to 15 are untested designs. Option 5 was not built, and the test above is the reason not to.
+- The Jenkins MCP Server plugin was read about, not installed. Its tool list comes from its README.
+- The search for a Jenkins plugin that accepts Entra Bearer tokens covered the Entra ID plugin and the OpenID Connect plugin. Neither does. Another plugin may exist.
 - The public configuration file may not match what is deployed. The agent pods' identity, any internal route, and the contents of the build-log storage account are not visible from outside.
