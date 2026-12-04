@@ -4,11 +4,14 @@ Opens the GitHub manifest flow in a browser. After the account owner creates
 the app, the private key is written to pipeline/github-app/ and is not printed.
 """
 
+import hmac
 import json
+import secrets
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
+from urllib.parse import parse_qs, quote
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,6 +19,7 @@ APP_DIR = ROOT / "pipeline" / "github-app"
 HOST = "127.0.0.1"
 PORT = 8765
 REDIRECT = "http://127.0.0.1:%s/callback" % PORT
+STATE = secrets.token_urlsafe(24)
 
 MANIFEST = {
     "name": "HwF build summaries",
@@ -48,12 +52,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?", 1)[0]
         if path == "/callback":
-            query = self.path.split("?", 1)[1] if "?" in self.path else ""
-            code = ""
-            for part in query.split("&"):
-                if part.startswith("code="):
-                    code = part.split("=", 1)[1]
-            if not code:
+            query = parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+            code = (query.get("code") or [""])[0]
+            state = (query.get("state") or [""])[0]
+            if not hmac.compare_digest(state, STATE):
+                self._text(400, "The callback did not come from the form this script opened.")
+                return
+            if not code or not code.replace("-", "").replace("_", "").isalnum():
                 self._text(400, "GitHub did not return a code.")
                 return
             request = Request(
@@ -79,14 +84,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = """<!DOCTYPE html>
 <html><body>
-<form id="f" action="https://github.com/settings/apps/new" method="post">
+<form id="f" action="https://github.com/settings/apps/new?state=%s" method="post">
 <input type="hidden" name="manifest">
 </form>
 <script>
 document.querySelector("[name=manifest]").value = %s;
 document.getElementById("f").submit();
 </script>
-</body></html>""" % json.dumps(json.dumps(MANIFEST))
+</body></html>""" % (quote(STATE), json.dumps(json.dumps(MANIFEST)))
         encoded = body.encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")

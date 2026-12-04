@@ -7,6 +7,8 @@ description: >-
   parameter was involved. The tools read the GitHub files named by
   pipeline/bundle-target.env, not Jenkins.
 argument-hint: "[build number]"
+allowed-tools: mcp__jenkins__list_recent_builds mcp__jenkins__get_build mcp__jenkins__get_test_report mcp__jenkins__get_console_tail
+disallowed-tools: Bash Read Grep Glob Edit Write NotebookEdit WebFetch WebSearch
 ---
 
 # Jenkins diagnosis from separate tools

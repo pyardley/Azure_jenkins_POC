@@ -16,7 +16,7 @@ from mcp.types import ToolAnnotations
 
 from bundle import format_build, format_console, format_list, format_tests, index_rows
 from github_client import GitHubClient, GitHubClientError
-from redact import redact
+from redact import clean_console, redact
 
 INSTRUCTIONS = """
 You are reading published hwf-publicapp build bundles from the GitHub repository, branch, and directory in pipeline/bundle-target.env. The tools are separate and read-only.
@@ -83,9 +83,9 @@ def load_bundle(build_number):
 
 def guarded(func):
     try:
-        return redact(func())
+        return redact(clean_console(func()))
     except GitHubClientError as exc:
-        return redact("Error: " + str(exc))
+        return redact(clean_console("Error: " + str(exc)))
 
 
 def publish(func):

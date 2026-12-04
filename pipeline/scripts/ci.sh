@@ -122,12 +122,24 @@ checkout_and_prepare() {
 }
 
 load_flags() {
-  if [[ -f .failure_env ]]; then
-    set -a
-    # shellcheck disable=SC1091
-    source ./.failure_env
-    set +a
-  fi
+  local line key value
+  [[ -f .failure_env ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    key="${line%%=*}"
+    value="${line#*=}"
+    if [[ "$line" != *=* || ! "$key" =~ ^[A-Z][A-Z0-9_]*$ ]]; then
+      echo "ignored .failure_env line: not KEY=VALUE"
+      continue
+    fi
+    case "$key" in
+      PATH|HOME|SHELL|IFS|ENV|BASH_ENV|PS4|SHELLOPTS|BASHOPTS|LD_*|RUBY*|GEM_*|BUNDLE_*|NODE_*|JAVA_*|*_TOKEN|*PASSWORD*)
+        echo "ignored .failure_env key ${key}"
+        continue
+        ;;
+    esac
+    export "$key=$value"
+  done < .failure_env
 }
 
 print_flags() {

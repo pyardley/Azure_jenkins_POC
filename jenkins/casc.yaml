@@ -36,6 +36,16 @@ jenkins:
             permissions:
               - "Overall/Read"
 
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: "bundle-writer"
+              description: "Writes build summaries to BUNDLE_GITHUB_REPO. Bound only in the post step."
+              secret: "${BUNDLE_GITHUB_TOKEN:-}"
+
 jobs:
   - script: |
       def pipelineScript = new File("/workspace/pipeline/Jenkinsfile").getText("UTF-8")

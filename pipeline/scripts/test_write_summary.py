@@ -160,6 +160,12 @@ features/change_user_details.feature:15:in `I am admin on the staff page']]></fa
             raise SystemExit(change)
         if change.get("repository") != "https://github.com/hmcts/hwf-staffapp.git":
             raise SystemExit(change)
+        subprocess.run(
+            ["git", "remote", "set-url", "origin", "https://x-access-token:not-a-real-secret@github.com/hmcts/hwf-staffapp.git"],
+            cwd=workspace, check=True, capture_output=True,
+        )
+        if read_change(workspace).get("repository") != "https://github.com/hmcts/hwf-staffapp.git":
+            raise SystemExit(read_change(workspace))
 
         (workspace / "tmp" / "test" / "rspec.xml").write_text(JUNIT, encoding="utf-8")
         preferred = discover_junit_files(workspace)

@@ -21,11 +21,14 @@ def installTokens = {
             prop = new ApiTokenProperty()
             user.addProperty(prop)
         }
-        def named = prop.tokenStore.tokenListSortedByName.find { it.name == tokenName }
-        if (named != null) {
+        if (prop.tokenStore.findMatchingToken(plain.trim()) != null) {
             return
         }
+        prop.tokenStore.tokenListSortedByName.findAll { it.name == tokenName }.each {
+            prop.tokenStore.revokeToken(it.uuid)
+        }
         prop.addFixedNewToken(tokenName, plain.trim())
+        user.save()
     }
 
     ensureToken("mcp-reader", "mcp-reader", System.getenv("MCP_READER_API_TOKEN"))

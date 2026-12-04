@@ -18,7 +18,7 @@ The client is `mcp-server/github_client.py`. The bundle text is split by `mcp-se
 
 The file currently names `pyardley/hwf-build-summaries`, branch `main`, directory `HwF/publicapp`. A non-empty environment variable with the same name overrides the file. The MCP container mounts that file and does not send a Jenkins user or API token.
 
-That repository is private. `BUNDLE_GITHUB_READ_TOKEN` needs Contents read on it. When that variable is empty, the MCP service uses `BUNDLE_GITHUB_TOKEN` from `.env`. The token is not read from `bundle-target.env`. A private file requested with no token comes back as HTTP 404.
+That repository is private. The MCP reads it with the GitHub App in `pipeline/github-app/`, or with `BUNDLE_GITHUB_READ_TOKEN` when the app is absent. It does not fall back to the writer token. No token is read from `bundle-target.env`. A private file requested with no credential comes back as HTTP 404.
 
 ## Allowed paths
 

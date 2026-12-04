@@ -6,7 +6,7 @@
 #   docker pull mirror.gcr.io/library/ruby:4.0.9-bookworm
 #   docker tag mirror.gcr.io/library/ruby:4.0.9-bookworm ruby:4.0.9-bookworm
 
-FROM ruby:4.0.9-bookworm
+FROM ruby:4.0.9-bookworm@sha256:862aacfe5415f2dcb399677d9139963ef4cd989140096cf723a91256ae8a9de3
 
 ENV LANG=C.UTF-8 \
     BUNDLE_PATH=/usr/local/bundle \
@@ -29,6 +29,12 @@ ENV LANG=C.UTF-8 \
     PATH=/opt/node/bin:/usr/local/bundle/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 ARG NODE_VERSION=22.21.1
+ARG NODE_SHA256_X64=219a152ea859861d75adea578bdec3dce8143853c13c5187f40c40e77b0143b2
+ARG NODE_SHA256_ARM64=c86830dedf77f8941faa6c5a9c863bdfdd1927a336a46943decc06a38f80bfb2
+ARG TEMURIN_RELEASE=jdk-21.0.13.1+2
+ARG TEMURIN_FILE_VERSION=21.0.13.1_2
+ARG TEMURIN_SHA256_X64=18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0
+ARG TEMURIN_SHA256_AARCH64=52bc58323d9266538a6361a3cf8365fc1186dd9510d7f33f623681c4aabb7e72
 ARG TARGETARCH
 
 RUN apt-get update \
@@ -59,13 +65,15 @@ RUN apt-get update \
          esac; \
        fi \
     && case "$arch" in \
-         amd64) NODE_ARCH=x64 ;; \
-         arm64) NODE_ARCH=arm64 ;; \
+         amd64) NODE_ARCH=x64; NODE_SHA256="$NODE_SHA256_X64" ;; \
+         arm64) NODE_ARCH=arm64; NODE_SHA256="$NODE_SHA256_ARM64" ;; \
          *) echo "unsupported architecture: $arch"; exit 1 ;; \
        esac \
     && mkdir -p /opt/node \
-    && curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.gz" \
-        | tar -xz -C /opt/node --strip-components=1 \
+    && curl -fsSL -o /tmp/node.tar.gz "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.gz" \
+    && echo "${NODE_SHA256}  /tmp/node.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/node.tar.gz -C /opt/node --strip-components=1 \
+    && rm /tmp/node.tar.gz \
     && corepack enable \
     && corepack prepare yarn@4.18.1 --activate \
     && chrome="$(command -v chromium || command -v chromium-browser)" \
@@ -74,6 +82,7 @@ RUN apt-get update \
     && google-chrome --version \
     && chromedriver --version \
     && gem install bundler -v 4.0.13 \
+    && useradd --create-home --home-dir /home/jenkins --uid 1000 --shell /bin/bash jenkins \
     && mkdir -p /opt/hwf-deps /home/jenkins/agent
 
 RUN git init /opt/hwf-publicapp \
@@ -89,17 +98,19 @@ RUN bundle _4.0.13_ install --jobs=4 --retry=3 \
     && yarn build:css \
     && yarn build \
     && mv node_modules /opt/hwf-deps/node_modules \
-    && bundle _4.0.13_ exec rails runner 'puts "booted #{Rails.env}"'
+    && bundle _4.0.13_ exec rails runner 'puts "booted #{Rails.env}"' \
+    && chown -R jenkins:jenkins /opt/hwf-deps /home/jenkins
 
 # The Jenkins controller is Java 21. Bookworm's default JRE is 17, which
 # the remoting jar refuses. Temurin 21 is installed beside it.
 RUN arch="$(dpkg --print-architecture)" \
     && case "$arch" in \
-         amd64) TEMURIN_ARCH=x64 ;; \
-         arm64) TEMURIN_ARCH=aarch64 ;; \
+         amd64) TEMURIN_ARCH=x64; TEMURIN_SHA256="$TEMURIN_SHA256_X64" ;; \
+         arm64) TEMURIN_ARCH=aarch64; TEMURIN_SHA256="$TEMURIN_SHA256_AARCH64" ;; \
          *) echo "unsupported architecture: $arch"; exit 1 ;; \
        esac \
-    && curl -fsSL -o /tmp/jre.tar.gz "https://api.adoptium.net/v3/binary/latest/21/ga/linux/${TEMURIN_ARCH}/jre/hotspot/normal/eclipse?project=jdk" \
+    && curl -fsSL -o /tmp/jre.tar.gz "https://github.com/adoptium/temurin21-binaries/releases/download/$(echo "$TEMURIN_RELEASE" | sed 's/+/%2B/')/OpenJDK21U-jre_${TEMURIN_ARCH}_linux_hotspot_${TEMURIN_FILE_VERSION}.tar.gz" \
+    && echo "${TEMURIN_SHA256}  /tmp/jre.tar.gz" | sha256sum -c - \
     && mkdir -p /opt/java \
     && tar -xzf /tmp/jre.tar.gz -C /opt/java --strip-components=1 \
     && rm /tmp/jre.tar.gz \
@@ -109,5 +120,7 @@ RUN arch="$(dpkg --print-architecture)" \
 COPY entrypoint.sh /usr/local/bin/hwf-agent.sh
 RUN chmod 755 /usr/local/bin/hwf-agent.sh
 
+USER jenkins
+ENV HOME=/home/jenkins
 WORKDIR /home/jenkins/agent
 ENTRYPOINT ["/usr/local/bin/hwf-agent.sh"]

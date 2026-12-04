@@ -8,6 +8,7 @@ recorded rather than invented.
 
 import argparse
 import os
+import re
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -204,7 +205,21 @@ def _git_output(workspace, *args):
     return completed.stdout.strip()
 
 
+_USERINFO = re.compile(r"(?i)^([a-z][a-z0-9+.-]*://)[^/@\s]*@")
+
+
+def without_userinfo(url):
+    return _USERINFO.sub(r"\1", url)
+
+
 def read_change(workspace):
+    change = _read_change(workspace)
+    if change.get("repository"):
+        change["repository"] = without_userinfo(change["repository"])
+    return change
+
+
+def _read_change(workspace):
     change = {}
     for line in read_lines(Path(workspace) / "git-metadata.txt"):
         if ":" not in line and "=" not in line:

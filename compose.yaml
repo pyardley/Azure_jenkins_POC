@@ -19,11 +19,12 @@ services:
     environment:
       CASC_JENKINS_CONFIG: /var/jenkins_casc/casc.yaml
       JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Xmx1024m"
-      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?set JENKINS_ADMIN_PASSWORD in .env}
-      MCP_READER_PASSWORD: ${MCP_READER_PASSWORD:?set MCP_READER_PASSWORD in .env}
-      SEED_BUILDER_PASSWORD: ${SEED_BUILDER_PASSWORD:?set SEED_BUILDER_PASSWORD in .env}
-      MCP_READER_API_TOKEN: ${MCP_READER_API_TOKEN:?set MCP_READER_API_TOKEN in .env}
-      SEED_API_TOKEN: ${SEED_API_TOKEN:?set SEED_API_TOKEN in .env}
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?run python jenkins/generate_env.py}
+      MCP_READER_PASSWORD: ${MCP_READER_PASSWORD:?run python jenkins/generate_env.py}
+      SEED_BUILDER_PASSWORD: ${SEED_BUILDER_PASSWORD:?run python jenkins/generate_env.py}
+      MCP_READER_API_TOKEN: ${MCP_READER_API_TOKEN:?run python jenkins/generate_env.py}
+      SEED_API_TOKEN: ${SEED_API_TOKEN:?run python jenkins/generate_env.py}
+      BUNDLE_GITHUB_TOKEN: ${BUNDLE_GITHUB_TOKEN:-}
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8080/login"]
       interval: 10s
@@ -45,7 +46,6 @@ services:
       BUNDLE_GITHUB_REPO: ${BUNDLE_GITHUB_REPO:-}
       BUNDLE_GITHUB_BRANCH: ${BUNDLE_GITHUB_BRANCH:-}
       BUNDLE_GITHUB_DIR: ${BUNDLE_GITHUB_DIR:-}
-      BUNDLE_GITHUB_TOKEN: ${BUNDLE_GITHUB_TOKEN:-}
     volumes:
       - agent_secret:/var/jenkins_agent_secret:ro
       - ./pipeline:/workspace/pipeline:ro
@@ -63,7 +63,7 @@ services:
 
   seed:
     profiles: ["manual"]
-    image: curlimages/curl:8.11.1
+    image: curlimages/curl:8.11.1@sha256:c1fe1679c34d9784c1b0d1e5f62ac0a79fca01fb6377cdd33e90473c6f9f9a69
     depends_on:
       jenkins:
         condition: service_healthy
@@ -89,7 +89,7 @@ services:
       HOME: /tmp
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
-      BUNDLE_GITHUB_READ_TOKEN: ${BUNDLE_GITHUB_READ_TOKEN:-${BUNDLE_GITHUB_TOKEN:-}}
+      BUNDLE_GITHUB_READ_TOKEN: ${BUNDLE_GITHUB_READ_TOKEN:-}
       BUNDLE_GITHUB_APP_DIR: /app/github-app
     volumes:
       - ./mcp-server/server.py:/app/server.py:ro

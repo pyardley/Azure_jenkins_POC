@@ -41,11 +41,15 @@ Run this on the agent, in the job workspace, after the tests have finished. Jenk
 ```groovy
 post {
     always {
-        sh "export BUILD_RESULT='${currentBuild.currentResult}'; bash pipeline/scripts/bundle-post.sh"
+        withCredentials([string(credentialsId: 'bundle-writer', variable: 'BUNDLE_GITHUB_TOKEN')]) {
+            sh "export BUILD_RESULT='${currentBuild.currentResult}'; bash pipeline/scripts/bundle-post.sh"
+        }
         archiveArtifacts artifacts: 'build-summary.txt'
     }
 }
 ```
+
+Bind the writer credential here only. Do not put it in the agent or folder environment, where every build, test, and dependency step can read it. `bundle-writer` should have Contents read and write on the summary repository and nothing else.
 
 Set `BUNDLE_SCRIPT_DIR` if `bundle-post.sh` is not at `pipeline/scripts/bundle-post.sh` relative to the workspace.
 

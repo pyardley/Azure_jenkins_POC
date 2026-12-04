@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./pipeline/github-app/**)",
+      "Edit(./.env)",
+      "Edit(./pipeline/github-app/**)",
+      "Bash(cat .env*)",
+      "Bash(cat pipeline/github-app/*)"
+    ]
+  }
+}

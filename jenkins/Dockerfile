@@ -1,4 +1,5 @@
-FROM jenkins/jenkins:lts
+# 2.580.3 LTS. Plugin versions in plugins.txt match this core.
+FROM jenkins/jenkins:lts@sha256:161ec15b027ea80911256552191034bf2aaede1aa39dd06ca1fef60d9b585be5
 
 USER root
 RUN apt-get update \
@@ -6,7 +7,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY jenkins/plugins.txt /usr/share/jenkins/ref/plugins.txt
-COPY jenkins/init.groovy /usr/share/jenkins/ref/init.groovy.d/init-hwf.groovy
+COPY jenkins/init.groovy /usr/share/jenkins/ref/init.groovy.d/init-hwf.groovy.override
 RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
 
 COPY jenkins/entrypoint.sh /usr/local/bin/hwf-entrypoint.sh

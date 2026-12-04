@@ -30,6 +30,7 @@ class GitHubClientError(Exception):
 
 
 HOST = "raw.githubusercontent.com"
+MAX_BYTES = 2_000_000
 _REPO = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _REF = re.compile(r"^[A-Za-z0-9_./-]+$")
 _FILE = re.compile(r"README\.md|build-[1-9]\d*\.txt")
@@ -185,6 +186,7 @@ def installation_token():
             minted = client.post(
                 "https://api.github.com/app/installations/%s/access_tokens" % installation_id,
                 headers=headers,
+                json={"repositories": [repo], "permissions": {"contents": "read"}},
             )
     except httpx.HTTPError as exc:
         raise GitHubClientError("Could not reach GitHub: %s" % public_error(exc)) from exc
@@ -251,20 +253,23 @@ class GitHubClient:
         token = bearer_token()
         if token:
             headers["Authorization"] = "Bearer " + token
+        directory = target()[3]
         try:
-            response = self._client.get(path, headers=headers)
+            with self._client.stream("GET", path, headers=headers) as response:
+                if response.status_code == 404:
+                    raise GitHubClientError("GitHub returned HTTP 404 for %s/%s." % (directory, name))
+                if response.status_code != 200:
+                    raise GitHubClientError("GitHub returned HTTP %s for %s/%s." % (response.status_code, directory, name))
+                if "text/html" in response.headers.get("content-type", ""):
+                    raise GitHubClientError("GitHub returned HTML for %s/%s." % (directory, name))
+                body = bytearray()
+                for chunk in response.iter_bytes():
+                    body.extend(chunk)
+                    if len(body) > MAX_BYTES:
+                        del body[:len(body) - MAX_BYTES]
         except httpx.HTTPError as exc:
             raise GitHubClientError("Could not reach GitHub: %s" % public_error(exc)) from exc
-        directory = target()[3]
-        if response.status_code == 404:
-            raise GitHubClientError("GitHub returned HTTP 404 for %s/%s." % (directory, name))
-        if response.status_code != 200:
-            raise GitHubClientError("GitHub returned HTTP %s for %s/%s." % (response.status_code, directory, name))
-        if "text/html" in response.headers.get("content-type", ""):
-            raise GitHubClientError("GitHub returned HTML for %s/%s." % (directory, name))
-        text = response.text
-        if len(text) > 2_000_000:
-            text = text[-2_000_000:]
+        text = body.decode("utf-8", errors="replace")
         self._cache[name] = text
         return text
 

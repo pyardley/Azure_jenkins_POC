@@ -2,6 +2,7 @@
 // master stage view. ACR, image promotion, AKS, Helm, and branch sync do not
 // run here. The failure-bundle post step is the same command a production job
 // can call. GitHub publishing is controlled by pipeline/bundle-target.env.
+// The writer token is the bundle-writer credential, bound only around the post step.
 pipeline {
     agent { label 'hwf' }
     options {
@@ -28,6 +29,7 @@ pipeline {
         JENKINS_ADMIN_PASSWORD = ''
         MCP_READER_PASSWORD = ''
         SEED_BUILDER_PASSWORD = ''
+        BUNDLE_GITHUB_TOKEN = ''
     }
     parameters {
         choice(
@@ -168,7 +170,9 @@ if [[ -z "$found" ]]; then
 fi
 '''
             junit allowEmptyResults: true, testResults: 'tmp/test/**/*.xml'
-            sh "export BUILD_RESULT='${currentBuild.currentResult}'; bash /workspace/pipeline/scripts/bundle-post.sh"
+            withCredentials([string(credentialsId: 'bundle-writer', variable: 'BUNDLE_GITHUB_TOKEN')]) {
+                sh "export BUILD_RESULT='${currentBuild.currentResult}'; bash /workspace/pipeline/scripts/bundle-post.sh"
+            }
             archiveArtifacts artifacts: 'build-summary.txt'
         }
     }

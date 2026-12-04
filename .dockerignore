@@ -1,5 +1,6 @@
 .git
 .env
+pipeline/github-app/
 eval/seeded-builds.txt
 **/*.pyc
 **/__pycache__/
