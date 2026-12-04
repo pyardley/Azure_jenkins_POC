@@ -12,6 +12,7 @@ def installTokens = {
         if (plain == null || plain.trim().isEmpty()) {
             throw new IllegalStateException("Missing API token for " + userId)
         }
+        plain = plain.trim().toLowerCase()
         def user = User.get(userId, false)
         if (user == null) {
             throw new IllegalStateException("Jenkins user was not created: " + userId)
@@ -21,13 +22,13 @@ def installTokens = {
             prop = new ApiTokenProperty()
             user.addProperty(prop)
         }
-        if (prop.tokenStore.findMatchingToken(plain.trim()) != null) {
+        if (prop.tokenStore.findMatchingToken(plain) != null) {
             return
         }
         prop.tokenStore.tokenListSortedByName.findAll { it.name == tokenName }.each {
             prop.tokenStore.revokeToken(it.uuid)
         }
-        prop.addFixedNewToken(tokenName, plain.trim())
+        prop.addFixedNewToken(tokenName, plain)
         user.save()
     }
 

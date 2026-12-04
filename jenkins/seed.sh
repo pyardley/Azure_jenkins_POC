@@ -4,7 +4,8 @@ set -eu
 
 BASE="${JENKINS_URL%/}"
 USER_NAME="${SEED_USER}"
-TOKEN="${SEED_API_TOKEN}"
+# Jenkins hashes the lowercase hex. A capital A-F is stored and then rejected.
+TOKEN=$(printf '%s' "${SEED_API_TOKEN}" | tr '[:upper:]' '[:lower:]')
 JAR="$(mktemp)"
 BODY="$(mktemp)"
 HEADERS="$(mktemp)"

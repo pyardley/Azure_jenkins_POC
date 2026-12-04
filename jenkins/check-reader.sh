@@ -5,7 +5,7 @@ unset SEED_API_TOKEN
 
 BASE="${JENKINS_URL%/}"
 USER_NAME="${CHECK_USER}"
-TOKEN="${CHECK_TOKEN}"
+TOKEN=$(printf '%s' "${CHECK_TOKEN}" | tr '[:upper:]' '[:lower:]')
 JAR="$(mktemp)"
 BODY="$(mktemp)"
 trap 'rm -f "$JAR" "$BODY"' EXIT
