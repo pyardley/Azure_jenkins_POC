@@ -40,6 +40,12 @@ services:
     depends_on:
       jenkins:
         condition: service_healthy
+    environment:
+      PUBLISH_FAILURE_BUNDLE: ${PUBLISH_FAILURE_BUNDLE:-false}
+      BUNDLE_GITHUB_REPO: ${BUNDLE_GITHUB_REPO:-}
+      BUNDLE_GITHUB_BRANCH: ${BUNDLE_GITHUB_BRANCH:-}
+      BUNDLE_GITHUB_DIR: ${BUNDLE_GITHUB_DIR:-}
+      BUNDLE_GITHUB_TOKEN: ${BUNDLE_GITHUB_TOKEN:-}
     volumes:
       - agent_secret:/var/jenkins_agent_secret:ro
       - ./pipeline:/workspace/pipeline:ro
@@ -83,7 +89,7 @@ services:
       HOME: /tmp
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
-      BUNDLE_GITHUB_READ_TOKEN: ${BUNDLE_GITHUB_READ_TOKEN:-}
+      BUNDLE_GITHUB_READ_TOKEN: ${BUNDLE_GITHUB_READ_TOKEN:-${BUNDLE_GITHUB_TOKEN:-}}
     volumes:
       - ./mcp-server/server.py:/app/server.py:ro
       - ./mcp-server/github_client.py:/app/github_client.py:ro

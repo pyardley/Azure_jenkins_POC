@@ -16,9 +16,9 @@ The client is `mcp-server/github_client.py`. The bundle text is split by `mcp-se
 | Timeout | 60 seconds |
 | Redirects | not followed |
 
-The file currently names `pyardley/Jenkins_HwF_POC`, branch `main`, directory `bundles`. A non-empty environment variable with the same name overrides the file. The MCP container mounts that file and does not send a Jenkins user or API token.
+The file currently names `pyardley/hwf-build-summaries`, branch `main`, directory `HwF/publicapp`. A non-empty environment variable with the same name overrides the file. The MCP container mounts that file and does not send a Jenkins user or API token.
 
-Leave `BUNDLE_GITHUB_READ_TOKEN` empty for this public repository. The request then stays anonymous, as it does now. Set it, in `.env` or the MCP service environment, when `BUNDLE_GITHUB_REPO` names a private repository. The token needs Contents read on that repository. It is not read from `bundle-target.env`, and it is a different value from the Jenkins `BUNDLE_GITHUB_TOKEN` used to publish. A private file requested with no token comes back as HTTP 404.
+That repository is private. `BUNDLE_GITHUB_READ_TOKEN` needs Contents read on it. When that variable is empty, the MCP service uses `BUNDLE_GITHUB_TOKEN` from `.env`. The token is not read from `bundle-target.env`. A private file requested with no token comes back as HTTP 404.
 
 ## Allowed paths
 
@@ -29,7 +29,7 @@ A path is refused unless it is one of these files on that host, owner, repositor
 /<BUNDLE_GITHUB_REPO>/<BUNDLE_GITHUB_BRANCH>/<BUNDLE_GITHUB_DIR>/build-<number>.txt
 ```
 
-With the current file, those paths are `/pyardley/Jenkins_HwF_POC/main/bundles/README.md` and `/pyardley/Jenkins_HwF_POC/main/bundles/build-<number>.txt`.
+With the current file, those paths are `/pyardley/hwf-build-summaries/main/HwF/publicapp/README.md` and `/pyardley/hwf-build-summaries/main/HwF/publicapp/build-<number>.txt`.
 
 `<number>` is an integer of at least 1. `/script`, the Jenkins job API, another repository, a path that does not start with `/`, and any path containing `..` or `\` are refused before the request is sent. A 200 response whose content type is HTML is also refused.
 

@@ -80,7 +80,7 @@ Claude Code uses the same server command from `.mcp.json` and the same diagnosis
 
 The server exposes four tools: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. Each one reads the GitHub files named by `pipeline/bundle-target.env`. Every string is redacted before it reaches the model. Any other GitHub path is refused. A feature-test console is longer than the published 300-line tail, which is why the failing scenario has to come from the test report.
 
-The current target is a public repository, so `BUNDLE_GITHUB_READ_TOKEN` stays empty and the request is anonymous. Set that variable when the target repository is private. The token needs Contents read on that repository. The public repository continues to work with the variable empty.
+The current target is the private repository `pyardley/hwf-build-summaries`, directory `HwF/publicapp`. `BUNDLE_GITHUB_READ_TOKEN` needs Contents read on that repository. When it is empty, the MCP uses `BUNDLE_GITHUB_TOKEN` from `.env`. An empty token makes a private file come back as HTTP 404.
 
 There is no tool that starts a build. A person starts builds with `docker compose run --rm seed`, or from the Jenkins UI as `admin`.
 
@@ -221,17 +221,17 @@ Compare the reply with `eval/answer-key.md` after the session, and record it in 
 - Docker Desktop is running. The MCP container does not need the Jenkins controller.
 - The session was started in the project root, not in a parent folder.
 - `/mcp` lists `jenkins` as connected. If it failed, reconnect it there. The usual cause is that the container cannot reach `raw.githubusercontent.com`.
-- A new seeded build is not visible until its archived `build-summary.txt` has been copied to `bundles/build-<number>.txt`, the row has been added to `bundles/README.md`, and that commit is on `main`.
+- A new seeded build is not visible until the job has published it to `HwF/publicapp/` in `pyardley/hwf-build-summaries`. Publishing is on when `PUBLISH_FAILURE_BUNDLE=true` in the controller environment.
 
 ## Failure bundles on GitHub
 
 The job writes `build-summary.txt` after every build and archives it. The same `pipeline/scripts/bundle-post.sh` command is what a production job runs. The file records the result, any failure mode, the git revision, each stage result, runtime flags, JUnit counts and failures, the smoke and functional pod logs, and the last 300 lines of the agent pipeline log.
 
-GitHub publishing is off on this controller. `pipeline/bundle-target.env` sets `PUBLISH_FAILURE_BUNDLE=false` and `BUNDLE_GITHUB_REPO`. Change that repository name to choose where a published bundle goes. Set the flag to true, and provide `BUNDLE_GITHUB_TOKEN` as a secret, on the controller that should push. A job environment variable overrides the file. This controller does not set the token.
+`pipeline/bundle-target.env` names `pyardley/hwf-build-summaries`, branch `main`, directory `HwF/publicapp`, and leaves `PUBLISH_FAILURE_BUNDLE` false. This controller sets that flag, the same repository, and `BUNDLE_GITHUB_TOKEN` in `.env`. A job environment variable overrides the file. The token is not stored in the file.
 
-The MCP reads whichever repository, branch, and directory `pipeline/bundle-target.env` names. The current file points at `bundles/` in this repository. Each `bundles/build-<number>.txt` is a copy of the archived `build-summary.txt` from that build. Copy the new artifact into `bundles/`, add its row to `bundles/README.md`, and commit the directory.
+The MCP reads that same repository, branch, and directory. Each `HwF/publicapp/build-<number>.txt` is the summary the job published.
 
-The raw file is `https://raw.githubusercontent.com/pyardley/Jenkins_HwF_POC/main/bundles/build-<number>.txt`. No Jenkins login and no App Proxy.
+The raw file is `https://raw.githubusercontent.com/pyardley/hwf-build-summaries/main/HwF/publicapp/build-<number>.txt`. A private file needs `BUNDLE_GITHUB_READ_TOKEN`. No Jenkins login and no App Proxy.
 
 ## Production Jenkins
 
