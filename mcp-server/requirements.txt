@@ -1,1 +1,2 @@
 mcp==1.22.0
+cryptography==44.0.2

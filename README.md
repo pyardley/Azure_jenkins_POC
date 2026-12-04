@@ -76,11 +76,11 @@ docker compose run --rm -T mcp
 
 Open this repo in Cursor so Compose runs from the project directory. The MCP container calls GitHub, so Jenkins does not have to be running. The Cursor skill is `.cursor/skills/jenkins-from-tools/SKILL.md`.
 
-Claude Code uses the same server command from `.mcp.json` and the same diagnosis from `.claude/skills/jenkins-from-tools/SKILL.md`. The Mac steps are in the next section.
+Claude Code uses the same server command from `.mcp.json` and the same diagnosis from `.claude/skills/jenkins-from-tools/SKILL.md`. Copy the gitignored `pipeline/github-app/` directory onto the Mac beside this project, then run `docker compose build mcp` there. The Mac steps are in the next section.
 
 The server exposes four tools: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. Each one reads the GitHub files named by `pipeline/bundle-target.env`. Every string is redacted before it reaches the model. Any other GitHub path is refused. A feature-test console is longer than the published 300-line tail, which is why the failing scenario has to come from the test report.
 
-The current target is the private repository `pyardley/hwf-build-summaries`, directory `HwF/publicapp`. `BUNDLE_GITHUB_READ_TOKEN` needs Contents read on that repository. When it is empty, the MCP uses `BUNDLE_GITHUB_TOKEN` from `.env`. An empty token makes a private file come back as HTTP 404.
+The current target is the private repository `pyardley/hwf-build-summaries`, directory `HwF/publicapp`. The MCP prefers the GitHub App in `pipeline/github-app/` when `private-key.pem` and `app.env` are there. That app is installed only on this repository and has Contents read. Otherwise `BUNDLE_GITHUB_READ_TOKEN` is used, and when that is empty the MCP uses `BUNDLE_GITHUB_TOKEN` from `.env`. An empty credential makes a private file come back as HTTP 404.
 
 There is no tool that starts a build. A person starts builds with `docker compose run --rm seed`, or from the Jenkins UI as `admin`.
 

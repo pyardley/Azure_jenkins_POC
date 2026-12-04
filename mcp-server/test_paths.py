@@ -5,6 +5,7 @@ import tempfile
 
 from github_client import (
     GitHubClientError,
+    app_material,
     assert_allowed_path,
     auth_headers,
     bundle_path,
@@ -73,5 +74,14 @@ if "read-token-for-test" in hidden or "[REDACTED]" not in hidden:
 del os.environ["BUNDLE_GITHUB_READ_TOKEN"]
 if "Authorization" in auth_headers():
     raise SystemExit("clearing the read token left the header in place")
+
+empty_app = tempfile.mkdtemp()
+os.environ["BUNDLE_GITHUB_APP_DIR"] = empty_app
+try:
+    if app_material() is not None:
+        raise SystemExit("an empty app directory was treated as a GitHub App")
+finally:
+    del os.environ["BUNDLE_GITHUB_APP_DIR"]
+    os.rmdir(empty_app)
 
 print("path checks passed")

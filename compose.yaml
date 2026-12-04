@@ -90,6 +90,7 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
       BUNDLE_GITHUB_READ_TOKEN: ${BUNDLE_GITHUB_READ_TOKEN:-${BUNDLE_GITHUB_TOKEN:-}}
+      BUNDLE_GITHUB_APP_DIR: /app/github-app
     volumes:
       - ./mcp-server/server.py:/app/server.py:ro
       - ./mcp-server/github_client.py:/app/github_client.py:ro
@@ -97,6 +98,7 @@ services:
       - ./mcp-server/check_acceptance.py:/app/check_acceptance.py:ro
       - ./pipeline/scripts/redact.py:/app/redact.py:ro
       - ./pipeline/bundle-target.env:/app/bundle-target.env:ro
+      - ./pipeline/github-app:/app/github-app:ro
 
 volumes:
   jenkins_home:
