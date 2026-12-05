@@ -6,13 +6,13 @@ Relative file links in this plan point into the existing repository at `C:\Users
 
 ## Tasks
 
-- [ ] Write `infra/terraform`: VM, network, storage account, container, lifecycle rule, Key Vault, budget, Entra app registration, groups, role assignments
-- [ ] Write `infra/cloud-init.yaml` to install Docker, fetch Key Vault secrets with the managed identity, and start Compose
-- [ ] Add `compose.azure.yaml` and `deploy/Caddyfile` with Caddy and oauth2-proxy (entra-id provider, no identity passed to Jenkins)
+- [x] Write `infra/terraform`: VM, network, storage account, container, lifecycle rule, Key Vault, budget, Entra app registration, groups, role assignments
+- [x] Write `infra/cloud-init.yaml` to install Docker, fetch Key Vault secrets with the managed identity, and start Compose
+- [x] Add `compose.azure.yaml` and `deploy/Caddyfile` with Caddy and oauth2-proxy (entra-id provider, no identity passed to Jenkins)
 - [x] Split `casc.yaml` into common, local, and Entra security files; add the `azure-ad` plugin; create the `HMCTS_d_to_i/hwf-publicapp/master` job path
 - [x] Add `JOB_PATH` to `seed.sh`, `check-reader.sh`, and the Postman environment
-- [ ] Add the azure-blob backend to `publish_bundle.py` (standard library, IMDS token, blob metadata) and update `bundle-target.env` and the Jenkinsfile post step
-- [ ] Add `mcp-server/blob_client.py`, choose the client in `server.py`, add `azure-identity`, and write `test_blob_paths.py`
+- [x] Add the azure-blob backend to `publish_bundle.py` (standard library, IMDS token, blob metadata) and update `bundle-target.env` and the Jenkinsfile post step
+- [x] Add `mcp-server/blob_client.py`, choose the client in `server.py`, add `azure-identity`, and write `test_blob_paths.py`
 - [ ] Run the six phase 1 acceptance checks, including the whoAmI anonymous test and the shared key refusal
 - [ ] Phase 2: staff app agent image, Postgres service, per-app `ci.sh`, staff failure modes including `port_in_use`, job `HMCTS_d_to_i/hwf-staffapp/master`
 - [ ] Update `README.md`, `LOG-ACCESS-OPTIONS.md`, and `SECURITY-AUDIT.md`
@@ -150,6 +150,8 @@ Add `infra/cloud-init.yaml`. It installs Docker, clones the repository, fetches 
 - **[mcp-server/server.py](mcp-server/server.py):** choose the GitHub or blob client by `BUNDLE_STORE`. Do not change the four tool names.
 - **Credential:**
   - In Docker, use `azure-identity`'s `DeviceCodeCredential`, with the token cache in a named volume.
+    - Sign in once with `docker compose run --rm --entrypoint python mcp /app/blob_login.py`. The MCP itself never prompts, because its stdout is the protocol channel.
+    - The device code uses its own public client, `hwf-summaries-mcp` (Terraform output `mcp_client_id`, set as `BUNDLE_BLOB_CLIENT_ID`). Its only resource scope is Azure Storage `user_impersonation`, so the cached refresh token cannot be used for other Azure services, as the Azure CLI's could.
   - On the host, use `AzureCliCredential` through `az login`.
   - No account key or SAS token is used anywhere.
   - Add `azure-identity` to [mcp-server/requirements.in](mcp-server/requirements.in) and regenerate the hashed `requirements.txt`. httpx already handles the REST calls.

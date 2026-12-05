@@ -1,0 +1,6 @@
+# TLS from Let's Encrypt for the VM's Azure DNS label. Every request goes to
+# oauth2-proxy, which sends unsigned-in users to Microsoft before Jenkins.
+{$PUBLIC_FQDN} {
+	encode gzip
+	reverse_proxy oauth2-proxy:4180
+}

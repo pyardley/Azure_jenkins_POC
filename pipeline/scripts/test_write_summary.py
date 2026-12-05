@@ -93,7 +93,7 @@ def main():
         text=True,
         capture_output=True,
     )
-    if published.returncode != 0 or "GitHub publish is off" not in published.stdout:
+    if published.returncode != 0 or "Publishing is off" not in published.stdout:
         raise SystemExit(published.stdout + published.stderr)
 
     summary = build_summary(1, "SUCCESS", "", [], [], "ok")

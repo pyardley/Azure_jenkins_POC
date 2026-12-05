@@ -74,7 +74,7 @@ def index_rows(readme):
 
 def format_list(rows):
     if not rows:
-        return "No builds published in the GitHub bundles directory."
+        return "No builds published in the bundles directory."
     lines = []
     for number, result, mode in rows:
         lines.append("number=%s result=%s timestamp=unknown failure_mode=%s" % (number, result, mode))

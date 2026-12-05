@@ -85,6 +85,63 @@ resource "azuread_service_principal_delegated_permission_grant" "graph" {
   claim_values                         = local.graph_scopes
 }
 
+# Public client for the MCP's device-code sign-in in Docker. It can ask only for
+# Azure Storage, so the refresh token cached in the mcp_auth volume cannot be
+# used for other Azure services, unlike the Azure CLI's client.
+resource "azuread_service_principal" "storage" {
+  client_id    = data.azuread_application_published_app_ids.well_known.result["AzureStorage"]
+  use_existing = true
+}
+
+resource "azuread_application" "mcp" {
+  display_name                   = "hwf-summaries-mcp"
+  sign_in_audience               = "AzureADMyOrg"
+  fallback_public_client_enabled = true
+  owners                         = [local.deployer_oid]
+
+  public_client {
+    redirect_uris = ["https://login.microsoftonline.com/common/oauth2/nativeclient"]
+  }
+
+  required_resource_access {
+    resource_app_id = data.azuread_application_published_app_ids.well_known.result["AzureStorage"]
+
+    resource_access {
+      id   = azuread_service_principal.storage.oauth2_permission_scope_ids["user_impersonation"]
+      type = "Scope"
+    }
+  }
+
+  required_resource_access {
+    resource_app_id = data.azuread_application_published_app_ids.well_known.result["MicrosoftGraph"]
+
+    dynamic "resource_access" {
+      for_each = ["openid", "profile", "offline_access"]
+      content {
+        id   = azuread_service_principal.msgraph.oauth2_permission_scope_ids[resource_access.value]
+        type = "Scope"
+      }
+    }
+  }
+}
+
+resource "azuread_service_principal" "mcp" {
+  client_id = azuread_application.mcp.client_id
+  owners    = [local.deployer_oid]
+}
+
+resource "azuread_service_principal_delegated_permission_grant" "mcp_storage" {
+  service_principal_object_id          = azuread_service_principal.mcp.object_id
+  resource_service_principal_object_id = azuread_service_principal.storage.object_id
+  claim_values                         = ["user_impersonation"]
+}
+
+resource "azuread_service_principal_delegated_permission_grant" "mcp_graph" {
+  service_principal_object_id          = azuread_service_principal.mcp.object_id
+  resource_service_principal_object_id = azuread_service_principal.msgraph.object_id
+  claim_values                         = ["openid", "profile", "offline_access"]
+}
+
 resource "azuread_application_password" "jenkins" {
   application_id = azuread_application.jenkins.id
   display_name   = "oauth2-proxy and Jenkins"

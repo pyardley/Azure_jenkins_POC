@@ -1,7 +1,9 @@
-"""Read-only MCP server for the hwf-publicapp builds published on GitHub.
+"""Read-only MCP server for published hwf-publicapp builds.
 
-The tools are separate calls. Each one reads the failure bundles in this
-repository. There is no get_failure_bundle, and this server does not call Jenkins.
+BUNDLE_STORE picks the store: azure-blob reads the build-summaries container
+with the developer's Entra sign-in, and github reads the bundles repository.
+The tools are separate calls and keep the same names for both. There is no
+get_failure_bundle, and this server does not call Jenkins.
 """
 
 import warnings
@@ -15,17 +17,17 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from bundle import format_build, format_console, format_list, format_tests, index_rows
-from github_client import GitHubClient, GitHubClientError
+from github_client import GitHubClient, GitHubClientError, load_target_file, setting
 from redact import clean_console, redact
 
 INSTRUCTIONS = """
-You are reading published hwf-publicapp build bundles from the GitHub repository, branch, and directory in pipeline/bundle-target.env. The tools are separate and read-only.
+You are reading published hwf-publicapp build bundles from the store in pipeline/bundle-target.env: an Azure blob container or a GitHub repository. The tools are separate and read-only.
 You cannot start, stop, or change a build. If asked to rerun a job, say a person has to start it.
 This server does not call Jenkins and does not have get_failure_bundle.
 
 Call list_recent_builds when the build number is unknown.
 Call get_build for the result and the FAILURE_MODE parameter.
-HWF_REF and the change set are not in the GitHub bundle. Report that they are not recorded. Do not invent them.
+HWF_REF and the change set are not in the published bundle. Report that they are not recorded. Do not invent them.
 If the build failed, call get_test_report.
 Call get_console_tail when failed_cases is none, or when FAILURE_MODE is buried_error, compile_error, or missing_config.
 Quote the failing test, scenario, file, or error line and propose one change that satisfies every failing case.
@@ -50,7 +52,15 @@ _client = None
 def client():
     global _client
     if _client is None:
-        _client = GitHubClient()
+        store = setting(load_target_file(), "BUNDLE_STORE", "github")
+        if store == "azure-blob":
+            from blob_client import BlobClient
+
+            _client = BlobClient()
+        elif store == "github":
+            _client = GitHubClient()
+        else:
+            raise GitHubClientError("BUNDLE_STORE must be github or azure-blob")
     return _client
 
 
@@ -94,9 +104,9 @@ def publish(func):
 
 @publish
 def list_recent_builds(limit: int = 10) -> str:
-    """List hwf-publicapp builds published in the GitHub bundles directory.
+    """List published hwf-publicapp builds, newest first.
 
-    Returns build number, result, and FAILURE_MODE from bundles/README.md.
+    Returns build number, result, and FAILURE_MODE from the bundle index.
     limit defaults to 10 and is capped at 20. There is no Jenkins timestamp.
     """
 
@@ -112,7 +122,7 @@ def list_recent_builds(limit: int = 10) -> str:
 def get_build(build_number: int) -> str:
     """Read one published hwf-publicapp bundle.
 
-    Returns result, FAILURE_MODE, and runtime flags from bundles/build-<number>.txt.
+    Returns result, FAILURE_MODE, and runtime flags from build-<number>.txt.
     HWF_REF and the change set are not in that file.
     """
 

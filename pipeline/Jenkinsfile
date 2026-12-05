@@ -1,8 +1,10 @@
 // Local stand-in for the HMCTS staff-app pipeline. Stage names match the
 // master stage view. ACR, image promotion, AKS, Helm, and branch sync do not
 // run here. The failure-bundle post step is the same command a production job
-// can call. GitHub publishing is controlled by pipeline/bundle-target.env.
-// The writer token is the bundle-writer credential, bound only around the post step.
+// can call. Publishing is controlled by pipeline/bundle-target.env.
+// With BUNDLE_STORE=github the writer token is the bundle-writer credential,
+// bound only around the post step. With azure-blob the managed identity
+// writes and no credential is bound.
 pipeline {
     agent { label 'hwf' }
     options {
@@ -170,8 +172,16 @@ if [[ -z "$found" ]]; then
 fi
 '''
             junit allowEmptyResults: true, testResults: 'tmp/test/**/*.xml'
-            withCredentials([string(credentialsId: 'bundle-writer', variable: 'BUNDLE_GITHUB_TOKEN')]) {
-                sh "export BUILD_RESULT='${currentBuild.currentResult}'; bash /workspace/pipeline/scripts/bundle-post.sh"
+            script {
+                def store = sh(returnStdout: true, script: 'python3 /workspace/pipeline/scripts/publish_bundle.py --print-store').trim()
+                def post = "export BUILD_RESULT='${currentBuild.currentResult}'; bash /workspace/pipeline/scripts/bundle-post.sh"
+                if (store == 'github') {
+                    withCredentials([string(credentialsId: 'bundle-writer', variable: 'BUNDLE_GITHUB_TOKEN')]) {
+                        sh post
+                    }
+                } else {
+                    sh post
+                }
             }
             archiveArtifacts artifacts: 'build-summary.txt'
         }

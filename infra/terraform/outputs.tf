@@ -26,6 +26,11 @@ output "entra_client_id" {
   value = azuread_application.jenkins.client_id
 }
 
+output "mcp_client_id" {
+  description = "BUNDLE_BLOB_CLIENT_ID in pipeline/bundle-target.env."
+  value       = azuread_application.mcp.client_id
+}
+
 output "group_ids" {
   value = {
     users           = azuread_group.users.object_id

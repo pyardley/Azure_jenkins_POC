@@ -90,20 +90,26 @@ services:
     stdin_open: true
     tty: false
     environment:
-      HOME: /tmp
+      HOME: /var/lib/hwf-mcp
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
       BUNDLE_GITHUB_READ_TOKEN: ${BUNDLE_GITHUB_READ_TOKEN:-}
       BUNDLE_GITHUB_APP_DIR: /app/github-app
+      BUNDLE_BLOB_AUTH: device
+      BUNDLE_BLOB_CACHE_DIR: /var/lib/hwf-mcp
     volumes:
       - ./mcp-server/server.py:/app/server.py:ro
       - ./mcp-server/github_client.py:/app/github_client.py:ro
+      - ./mcp-server/blob_client.py:/app/blob_client.py:ro
+      - ./mcp-server/blob_login.py:/app/blob_login.py:ro
       - ./mcp-server/bundle.py:/app/bundle.py:ro
       - ./mcp-server/check_acceptance.py:/app/check_acceptance.py:ro
       - ./pipeline/scripts/redact.py:/app/redact.py:ro
       - ./pipeline/bundle-target.env:/app/bundle-target.env:ro
       - ./pipeline/github-app:/app/github-app:ro
+      - mcp_auth:/var/lib/hwf-mcp
 
 volumes:
+  mcp_auth:
   jenkins_home:
   agent_secret:

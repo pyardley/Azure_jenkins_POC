@@ -1,0 +1,77 @@
+# Azure overlay, started on the VM by the hwf-poc systemd unit:
+#   docker compose -f compose.yaml -f compose.azure.yaml up -d --build
+# hwf-env.sh writes .env from Key Vault at boot.
+#
+# Layer 1 is oauth2-proxy (Microsoft sign-in, hwf-poc-users only). Layer 2 is
+# the Entra ID plugin in Jenkins. oauth2-proxy passes no identity to Jenkins,
+# so /whoAmI reports anonymous until the Jenkins sign-in, as in production.
+# The agent and seed containers still reach http://jenkins:8080 directly on
+# the internal network.
+
+services:
+  jenkins:
+    ports: !reset []
+    volumes:
+      - ./jenkins/casc/security-entra.yaml:/var/jenkins_casc/security.yaml:ro
+    environment:
+      JENKINS_PUBLIC_URL: ${JENKINS_PUBLIC_URL:?written by hwf-env.sh}
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:?written by hwf-env.sh}
+      ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:?written by hwf-env.sh}
+      ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:?written by hwf-env.sh}
+      ENTRA_ADMINS_GROUP_ID: ${ENTRA_ADMINS_GROUP_ID:?written by hwf-env.sh}
+      ENTRA_DEVELOPERS_GROUP_ID: ${ENTRA_DEVELOPERS_GROUP_ID:?written by hwf-env.sh}
+    restart: unless-stopped
+
+  agent:
+    environment:
+      PUBLISH_FAILURE_BUNDLE: "true"
+      BUNDLE_STORE: azure-blob
+      BUNDLE_BLOB_ACCOUNT: ${BUNDLE_BLOB_ACCOUNT:?written by hwf-env.sh}
+      BUNDLE_BLOB_CONTAINER: ${BUNDLE_BLOB_CONTAINER:?written by hwf-env.sh}
+
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+    depends_on:
+      jenkins:
+        condition: service_healthy
+    environment:
+      OAUTH2_PROXY_PROVIDER: entra-id
+      OAUTH2_PROXY_OIDC_ISSUER_URL: https://login.microsoftonline.com/${ENTRA_TENANT_ID}/v2.0
+      OAUTH2_PROXY_CLIENT_ID: ${ENTRA_CLIENT_ID}
+      OAUTH2_PROXY_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET}
+      OAUTH2_PROXY_COOKIE_SECRET: ${OAUTH2_PROXY_COOKIE_SECRET:?written by hwf-env.sh}
+      OAUTH2_PROXY_ALLOWED_GROUPS: ${ENTRA_USERS_GROUP_ID:?written by hwf-env.sh}
+      OAUTH2_PROXY_EMAIL_DOMAINS: "*"
+      OAUTH2_PROXY_REDIRECT_URL: https://${PUBLIC_FQDN}/oauth2/callback
+      OAUTH2_PROXY_UPSTREAMS: http://jenkins:8080/
+      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+      OAUTH2_PROXY_REVERSE_PROXY: "true"
+      OAUTH2_PROXY_COOKIE_SECURE: "true"
+      OAUTH2_PROXY_COOKIE_NAME: _hwf_poc_proxy
+      OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"
+      # Nothing about the signed-in user reaches Jenkins.
+      OAUTH2_PROXY_PASS_AUTHORIZATION_HEADER: "false"
+      OAUTH2_PROXY_PASS_ACCESS_TOKEN: "false"
+      OAUTH2_PROXY_PASS_BASIC_AUTH: "false"
+      OAUTH2_PROXY_PASS_USER_HEADERS: "false"
+      OAUTH2_PROXY_SET_XAUTHREQUEST: "false"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    depends_on:
+      - oauth2-proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PUBLIC_FQDN: ${PUBLIC_FQDN:?written by hwf-env.sh}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

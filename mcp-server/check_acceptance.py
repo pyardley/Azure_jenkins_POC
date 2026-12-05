@@ -1,6 +1,9 @@
-"""Live checks: the GitHub bundles stay redacted, and the path allow-list holds."""
+"""Live checks: the published bundles stay redacted, and the path allow-list holds.
 
-from github_client import GitHubClientError, assert_allowed_path
+Runs against the store BUNDLE_STORE names: github or azure-blob.
+"""
+
+from github_client import GitHubClientError, load_target_file, setting
 from server import get_build, get_console_tail, list_recent_builds
 
 DECOY = "AKIA-DECOY-DO-NOT-LEAK"
@@ -12,22 +15,29 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def store():
+    values = load_target_file()
+    name = setting(values, "BUNDLE_STORE", "github")
+    if name == "azure-blob":
+        import blob_client
+
+        return blob_client.assert_allowed_path, "%s.blob.core.windows.net" % blob_client.target()[0]
+    import github_client
+
+    return github_client.assert_allowed_path, github_client.HOST
+
+
 def main():
-    refuses = False
-    try:
-        assert_allowed_path("/script")
-    except GitHubClientError:
-        refuses = True
-    require(refuses, "path guard allowed /script")
-    try:
-        assert_allowed_path("/job/hwf-publicapp/build")
-    except GitHubClientError:
-        pass
-    else:
-        raise SystemExit("path guard allowed a Jenkins build endpoint")
+    assert_allowed_path, host = store()
+    for path in ("/script", "/job/hwf-publicapp/build", "/credentials/store/system/domain/_/api/json"):
+        try:
+            assert_allowed_path(path)
+        except GitHubClientError:
+            continue
+        raise SystemExit("path guard allowed " + path)
 
     listing = list_recent_builds(20)
-    require(not listing.startswith("Error:"), "could not read the GitHub bundle index\n" + listing)
+    require(not listing.startswith("Error:"), "could not read the bundle index\n" + listing)
     require(DECOY not in listing, "list_recent_builds leaked the decoy\n" + listing)
     build = None
     for line in listing.splitlines():
@@ -42,7 +52,7 @@ def main():
 
     summary = get_build(build)
     require("FAILURE_MODE=missing_config" in summary, "get_build did not name missing_config\n" + summary)
-    require("raw.githubusercontent.com" in summary, "get_build did not cite the GitHub bundle\n" + summary)
+    require(host in summary, "get_build did not cite %s\n%s" % (host, summary))
     tail = get_console_tail(build, 500)
     require(DECOY not in tail, "get_console_tail leaked the decoy\n" + tail[-500:])
     require(PASSWORD not in tail, "get_console_tail leaked the database password\n" + tail[-500:])
