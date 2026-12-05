@@ -41,6 +41,11 @@ services:
       OAUTH2_PROXY_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET}
       OAUTH2_PROXY_COOKIE_SECRET: ${OAUTH2_PROXY_COOKIE_SECRET:?written by hwf-env.sh}
       OAUTH2_PROXY_ALLOWED_GROUPS: ${ENTRA_USERS_GROUP_ID:?written by hwf-env.sh}
+      # Allowed groups otherwise add a "groups" scope, which Entra refuses
+      # (AADSTS650053). The groups claim comes from the app registration.
+      OAUTH2_PROXY_SCOPE: openid email profile
+      # The test users have no mail attribute, so their tokens carry no email.
+      OAUTH2_PROXY_OIDC_EMAIL_CLAIM: preferred_username
       OAUTH2_PROXY_EMAIL_DOMAINS: "*"
       OAUTH2_PROXY_REDIRECT_URL: https://${PUBLIC_FQDN}/oauth2/callback
       OAUTH2_PROXY_UPSTREAMS: http://jenkins:8080/
