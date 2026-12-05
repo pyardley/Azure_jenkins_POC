@@ -29,6 +29,13 @@ services:
       BUNDLE_BLOB_ACCOUNT: ${BUNDLE_BLOB_ACCOUNT:?written by hwf-env.sh}
       BUNDLE_BLOB_CONTAINER: ${BUNDLE_BLOB_CONTAINER:?written by hwf-env.sh}
 
+  agent-staffapp:
+    environment:
+      PUBLISH_FAILURE_BUNDLE: "true"
+      BUNDLE_STORE: azure-blob
+      BUNDLE_BLOB_ACCOUNT: ${BUNDLE_BLOB_ACCOUNT:?written by hwf-env.sh}
+      BUNDLE_BLOB_CONTAINER: ${BUNDLE_BLOB_CONTAINER:?written by hwf-env.sh}
+
   oauth2-proxy:
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
     depends_on:

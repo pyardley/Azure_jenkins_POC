@@ -3,6 +3,10 @@
     "jenkins": {
       "command": "docker",
       "args": ["compose", "run", "--rm", "-T", "mcp"]
+    },
+    "jenkins-staffapp": {
+      "command": "docker",
+      "args": ["compose", "run", "--rm", "-T", "-e", "BUNDLE_BLOB_DIR=HwF/staffapp", "-e", "BUNDLE_GITHUB_DIR=HwF/staffapp", "mcp"]
     }
   }
 }

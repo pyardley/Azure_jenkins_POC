@@ -41,26 +41,25 @@ def installTokens = {
     println("API tokens are installed for mcp-reader and seed-builder")
 }
 
-def installAgent = {
+def installAgent = { String name, String description ->
     def jenkins = Jenkins.instance
-    def name = "hwf"
     if (jenkins.getNode(name) == null) {
         def launcher = new JNLPLauncher(true)
         def node = new DumbSlave(name, "/home/jenkins/agent", launcher)
         node.setNumExecutors(1)
-        node.setLabelString("hwf")
+        node.setLabelString(name)
         node.setMode(Node.Mode.NORMAL)
         node.setRetentionStrategy(new RetentionStrategy.Always())
-        node.setNodeDescription("Ruby agent for the hwf-publicapp fixture")
+        node.setNodeDescription(description)
         jenkins.addNode(node)
     }
     def secret = jenkins.getNode(name).toComputer().getJnlpMac()
     if (secret == null || secret.trim().isEmpty()) {
-        throw new IllegalStateException("hwf agent secret was empty")
+        throw new IllegalStateException(name + " agent secret was empty")
     }
-    def secretFile = new File("/var/jenkins_agent_secret/secret")
+    def secretFile = new File("/var/jenkins_agent_secret/" + name + ".secret")
     secretFile.setText(secret, "UTF-8")
-    println("hwf agent secret written")
+    println(name + " agent secret written")
 }
 
 Thread.start {
@@ -78,7 +77,8 @@ Thread.start {
     }
     try {
         installTokens()
-        installAgent()
+        installAgent("hwf", "Ruby agent for the hwf-publicapp fixture")
+        installAgent("hwf-staffapp", "Ruby and Postgres agent for the hwf-staffapp fixture")
     } catch (Exception failure) {
         println("Jenkins init failed: " + failure.getClass().getName() + ": " + failure.message)
     }

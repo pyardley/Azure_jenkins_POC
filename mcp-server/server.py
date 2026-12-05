@@ -1,4 +1,4 @@
-"""Read-only MCP server for published hwf-publicapp builds.
+"""Read-only MCP server for published Help with Fees builds.
 
 BUNDLE_STORE picks the store: azure-blob reads the build-summaries container
 with the developer's Entra sign-in, and github reads the bundles repository.
@@ -21,7 +21,7 @@ from github_client import GitHubClient, GitHubClientError, load_target_file, set
 from redact import clean_console, redact
 
 INSTRUCTIONS = """
-You are reading published hwf-publicapp build bundles from the store in pipeline/bundle-target.env: an Azure blob container or a GitHub repository. The tools are separate and read-only.
+You are reading published Help with Fees build bundles from the store in pipeline/bundle-target.env: an Azure blob container or a GitHub repository. The bundle's repository line says which app built it, hwf-publicapp or hwf-staffapp. The tools are separate and read-only.
 You cannot start, stop, or change a build. If asked to rerun a job, say a person has to start it.
 This server does not call Jenkins and does not have get_failure_bundle.
 
@@ -29,7 +29,7 @@ Call list_recent_builds when the build number is unknown.
 Call get_build for the result and the FAILURE_MODE parameter.
 HWF_REF and the change set are not in the published bundle. Report that they are not recorded. Do not invent them.
 If the build failed, call get_test_report.
-Call get_console_tail when failed_cases is none, or when FAILURE_MODE is buried_error, compile_error, or missing_config.
+Call get_console_tail when failed_cases is none, or when FAILURE_MODE is buried_error, compile_error, missing_config, or port_in_use.
 Quote the failing test, scenario, file, or error line and propose one change that satisfies every failing case.
 Do not invent job names, build numbers, parameters, or stack frames.
 
@@ -104,7 +104,7 @@ def publish(func):
 
 @publish
 def list_recent_builds(limit: int = 10) -> str:
-    """List published hwf-publicapp builds, newest first.
+    """List published Help with Fees builds, newest first.
 
     Returns build number, result, and FAILURE_MODE from the bundle index.
     limit defaults to 10 and is capped at 20. There is no Jenkins timestamp.
@@ -120,7 +120,7 @@ def list_recent_builds(limit: int = 10) -> str:
 
 @publish
 def get_build(build_number: int) -> str:
-    """Read one published hwf-publicapp bundle.
+    """Read one published Help with Fees bundle.
 
     Returns result, FAILURE_MODE, and runtime flags from build-<number>.txt.
     HWF_REF and the change set are not in that file.
@@ -135,7 +135,7 @@ def get_build(build_number: int) -> str:
 
 @publish
 def get_test_report(build_number: int) -> str:
-    """Read failed tests from one published hwf-publicapp bundle.
+    """Read failed tests from one published Help with Fees bundle.
 
     Passed cases are not in the bundle. A failure with no test lines is returned as failed_cases: none.
     """
@@ -149,7 +149,7 @@ def get_test_report(build_number: int) -> str:
 
 @publish
 def get_console_tail(build_number: int, lines: int = 200) -> str:
-    """Read the redacted console tail stored in one published hwf-publicapp bundle.
+    """Read the redacted console tail stored in one published Help with Fees bundle.
 
     lines defaults to 200 and is capped at 500. The published file keeps the last 300 lines.
     A long Feature test log will not fit. The failing scenario is in get_test_report.

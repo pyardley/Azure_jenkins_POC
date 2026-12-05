@@ -1,10 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
-echo "Waiting for the Jenkins agent secret..."
+name="${AGENT_NAME:-hwf}"
+secret_file="/var/jenkins_agent_secret/${name}.secret"
+
+echo "Waiting for the ${name} agent secret..."
 ready=0
 for _ in $(seq 1 180); do
-  if [[ -s /var/jenkins_agent_secret/secret ]]; then
+  if [[ -s "$secret_file" ]]; then
     ready=1
     break
   fi
@@ -15,7 +18,7 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
-secret="$(tr -d '\r\n' < /var/jenkins_agent_secret/secret)"
+secret="$(tr -d '\r\n' < "$secret_file")"
 mkdir -p /home/jenkins/agent
 
 echo "Downloading the agent jar from the controller..."
@@ -35,6 +38,6 @@ fi
 exec java -jar /tmp/agent.jar \
   -url http://jenkins:8080 \
   -secret "$secret" \
-  -name hwf \
+  -name "$name" \
   -webSocket \
   -workDir /home/jenkins/agent

@@ -5,14 +5,26 @@
 // With BUNDLE_STORE=github the writer token is the bundle-writer credential,
 // bound only around the post step. With azure-blob the managed identity
 // writes and no credential is bound.
+// One file serves both jobs. The job name picks the app, its agent, its
+// failure modes, and its pinned commit.
+hwfApp = env.JOB_NAME.contains('hwf-staffapp') ? 'staffapp' : 'publicapp'
+agentLabel = hwfApp == 'staffapp' ? 'hwf-staffapp' : 'hwf'
+failureModes = hwfApp == 'staffapp' ?
+    ['none', 'rspec_failure', 'cucumber_failure', 'compile_error', 'missing_config', 'port_in_use'] :
+    ['none', 'rspec_failure', 'cucumber_failure', 'compile_error', 'buried_error', 'flaky', 'missing_config']
+pinnedRef = hwfApp == 'staffapp' ?
+    '80ede3348612af5b8fd3642b139fbc9ff8adc700' :
+    'b1d15f83c0a9b08b1ef8d190b99a02ce600838e5'
+
 pipeline {
-    agent { label 'hwf' }
+    agent { label "${agentLabel}" }
     options {
         skipDefaultCheckout(true)
     }
     environment {
         FAILURE_MODE = "${params.FAILURE_MODE}"
         HWF_REF = "${params.HWF_REF}"
+        HWF_APP = "${hwfApp}"
         RAILS_ENV = 'test'
         RACK_ENV = 'test'
         CI = 'true'
@@ -36,13 +48,13 @@ pipeline {
     parameters {
         choice(
             name: 'FAILURE_MODE',
-            choices: ['none', 'rspec_failure', 'cucumber_failure', 'compile_error', 'buried_error', 'flaky', 'missing_config'],
-            description: 'Known failure to reproduce on the pinned hwf-publicapp tree'
+            choices: failureModes,
+            description: "Known failure to reproduce on the pinned hwf-${hwfApp} tree"
         )
         string(
             name: 'HWF_REF',
-            defaultValue: 'b1d15f83c0a9b08b1ef8d190b99a02ce600838e5',
-            description: 'Pinned hmcts/hwf-publicapp commit baked into the agent image'
+            defaultValue: pinnedRef,
+            description: "Pinned hmcts/hwf-${hwfApp} commit baked into the agent image"
         )
     }
     stages {

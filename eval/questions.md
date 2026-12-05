@@ -8,6 +8,12 @@ docker compose run --rm seed
 
 `SEED_MODES` can limit that to one mode, for example `SEED_MODES=compile_error`.
 
+For the staff app, point the seed at its job. The numbers go to `seeded-builds-staffapp.txt`, and the questions go to the `jenkins-staffapp` MCP server:
+
+```text
+docker compose run --rm -e JOB_PATH=/job/HMCTS_d_to_i/job/hwf-staffapp/job/master seed
+```
+
 Use the printed build numbers. Ask the same three questions for each `FAILURE_MODE`. Record the answers in `scorecard.md`. The expected cause and fix are in `answer-key.md`.
 
 1. Did build N succeed? If not, what failed?

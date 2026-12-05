@@ -1,5 +1,6 @@
-# Help with Fees public app, exercised by a local Jenkins pipeline.
-# `docker compose up` starts the controller and the Ruby agent.
+# Help with Fees public and staff apps, exercised by a local Jenkins pipeline.
+# `docker compose up` starts the controller, one agent per app, and the
+# staff app's Postgres.
 # seed, app, and mcp are profile services.
 
 name: azure-jenkins-poc
@@ -50,6 +51,49 @@ services:
       BUNDLE_GITHUB_REPO: ${BUNDLE_GITHUB_REPO:-}
       BUNDLE_GITHUB_BRANCH: ${BUNDLE_GITHUB_BRANCH:-}
       BUNDLE_GITHUB_DIR: ${BUNDLE_GITHUB_DIR:-}
+    volumes:
+      - agent_secret:/var/jenkins_agent_secret:ro
+      - ./pipeline:/workspace/pipeline:ro
+    restart: unless-stopped
+
+  # Test database for the staff app. The password is the one the HMCTS
+  # pipeline uses for its throwaway test database. No port is published.
+  postgres:
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      POSTGRES_PASSWORD: postgres
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  agent-staffapp:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile.staffapp
+    image: azure-jenkins-poc-agent-staffapp
+    shm_size: "1gb"
+    depends_on:
+      jenkins:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      AGENT_NAME: hwf-staffapp
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      PUBLISH_FAILURE_BUNDLE: ${PUBLISH_FAILURE_BUNDLE:-false}
+      BUNDLE_STORE: ${BUNDLE_STORE:-}
+      BUNDLE_BLOB_DIR: HwF/staffapp
+      BUNDLE_GITHUB_REPO: ${BUNDLE_GITHUB_REPO:-}
+      BUNDLE_GITHUB_BRANCH: ${BUNDLE_GITHUB_BRANCH:-}
+      BUNDLE_GITHUB_DIR: HwF/staffapp
     volumes:
       - agent_secret:/var/jenkins_agent_secret:ro
       - ./pipeline:/workspace/pipeline:ro

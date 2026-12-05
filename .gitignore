@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 eval/seeded-builds.txt
+eval/seeded-builds-staffapp.txt
 agent-secret/
 pipeline/github-app/private-key.pem
 pipeline/github-app/app.env

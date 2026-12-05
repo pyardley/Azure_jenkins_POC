@@ -46,3 +46,20 @@ jobs:
           }
         }
       }
+      folder("HMCTS_d_to_i/hwf-staffapp") {
+        description("hmcts/hwf-staffapp. One branch job, master, in place of a multibranch scan.")
+      }
+      pipelineJob("HMCTS_d_to_i/hwf-staffapp/master") {
+        description("hmcts/hwf-staffapp build, RSpec, Jest, and Cucumber against Postgres. FAILURE_MODE selects a known result.")
+        quietPeriod(0)
+        parameters {
+          choiceParam("FAILURE_MODE", ["none", "rspec_failure", "cucumber_failure", "compile_error", "missing_config", "port_in_use"], "Known failure to reproduce")
+          stringParam("HWF_REF", "80ede3348612af5b8fd3642b139fbc9ff8adc700", "Pinned hmcts/hwf-staffapp commit")
+        }
+        definition {
+          cps {
+            script(pipelineScript)
+            sandbox(true)
+          }
+        }
+      }

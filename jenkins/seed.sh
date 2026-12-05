@@ -13,6 +13,19 @@ BODY="$(mktemp)"
 HEADERS="$(mktemp)"
 trap 'rm -f "$JAR" "$BODY" "$HEADERS"' EXIT
 
+case "$JOB" in
+  *hwf-staffapp*)
+    AGENT="hwf-staffapp"
+    DEFAULT_MODES="none rspec_failure cucumber_failure compile_error missing_config port_in_use"
+    REPORT="seeded-builds-staffapp.txt"
+    ;;
+  *)
+    AGENT="hwf"
+    DEFAULT_MODES="none rspec_failure cucumber_failure compile_error buried_error flaky missing_config"
+    REPORT="seeded-builds.txt"
+    ;;
+esac
+
 echo "Waiting for Jenkins to accept seed-builder..."
 ready=0
 i=0
@@ -31,11 +44,11 @@ if [ "$ready" -ne 1 ]; then
   exit 1
 fi
 
-echo "Waiting for the hwf agent..."
+echo "Waiting for the ${AGENT} agent..."
 ready=0
 i=0
 while [ "$i" -lt 60 ]; do
-  agent="$(curl -sS -c "$JAR" -b "$JAR" -u "${USER_NAME}:${TOKEN}" "${BASE}/computer/hwf/api/json?tree=offline" || true)"
+  agent="$(curl -sS -c "$JAR" -b "$JAR" -u "${USER_NAME}:${TOKEN}" "${BASE}/computer/${AGENT}/api/json?tree=offline" || true)"
   case "$agent" in
     *'"offline":false'*)
       ready=1
@@ -46,7 +59,7 @@ while [ "$i" -lt 60 ]; do
   sleep 5
 done
 if [ "$ready" -ne 1 ]; then
-  echo "The hwf agent did not come online."
+  echo "The ${AGENT} agent did not come online."
   exit 1
 fi
 
@@ -59,7 +72,7 @@ if [ -z "$field" ] || [ -z "$crumb" ]; then
 fi
 
 report="failure_mode	build	result"
-modes="${SEED_MODES:-none rspec_failure cucumber_failure compile_error buried_error flaky missing_config}"
+modes="${SEED_MODES:-$DEFAULT_MODES}"
 for mode in $modes; do
   code="$(curl -sS -c "$JAR" -b "$JAR" -D "$HEADERS" -o "$BODY" -w "%{http_code}" \
     -u "${USER_NAME}:${TOKEN}" \
@@ -132,7 +145,7 @@ for mode in $modes; do
 ${line}"
 done
 
-printf '%s\n' "$report" > /tmp/seeded-builds.txt
-if ! cp /tmp/seeded-builds.txt /eval/seeded-builds.txt; then
-  echo "Printed the build numbers above. Could not write /eval/seeded-builds.txt."
+printf '%s\n' "$report" > "/tmp/${REPORT}"
+if ! cp "/tmp/${REPORT}" "/eval/${REPORT}"; then
+  echo "Printed the build numbers above. Could not write /eval/${REPORT}."
 fi
