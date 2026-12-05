@@ -15,6 +15,12 @@ resource "azurerm_subnet" "vm" {
   resource_group_name  = azurerm_resource_group.poc.name
   virtual_network_name = azurerm_virtual_network.poc.name
   address_prefixes     = ["10.40.1.0/24"]
+
+  # The names stay the same when the network is replaced, so Terraform would
+  # not otherwise notice the subnet went with it.
+  lifecycle {
+    replace_triggered_by = [azurerm_virtual_network.poc.id]
+  }
 }
 
 # 80 for the Let's Encrypt challenge and the redirect, 443 for Caddy. SSH is
@@ -72,7 +78,11 @@ resource "tls_private_key" "vm_admin" {
 }
 
 resource "azurerm_linux_virtual_machine" "poc" {
-  name                  = "${var.name_prefix}-vm"
+  # The region is in the name because Entra keeps a VM's managed identity,
+  # with its region, after a failed create. Reusing the name in another
+  # region then fails with AlreadyExistServicePrincipalInDifferentRegion.
+  name                  = "${var.name_prefix}-vm-${var.location}"
+  computer_name         = "${var.name_prefix}-vm"
   location              = azurerm_resource_group.poc.location
   resource_group_name   = azurerm_resource_group.poc.name
   size                  = var.vm_size

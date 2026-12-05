@@ -49,18 +49,32 @@ You need:
 - **Owner** on the subscription. Terraform creates role assignments, and Contributor cannot. A free account makes you Owner.
 - **Global Administrator** in the tenant. You have it if the sign-up created the tenant.
 
-## 5. Check Spot quota for the VM
+## 5. Check the VM size and quota in your region
 
-New and free-trial subscriptions often have little or no Spot quota:
+A free trial may not be offered a size at all in a region. Check that `Standard_D4s_v5` has no restrictions:
 
 ```powershell
-az vm list-usage --location uksouth --query "[?contains(name.value,'lowPriority') || contains(name.value,'standardDSv5Family')].{name:name.localizedValue, used:currentValue, limit:limit}" -o table
+az vm list-skus --location uksouth --size Standard_D4s_v5 --all --query "[].{name:name, restrictions:restrictions[].reasonCode}" -o json
 ```
 
-The D4s v5 needs 4 vCPUs. If the Spot ("low priority") limit is 0, do one of these:
+`NotAvailableForSubscription` means pick another region. This trial got it in UK South, so the POC runs in Sweden Central (`location = "swedencentral"` in `terraform.tfvars`).
+
+Then check the quota there:
+
+```powershell
+az vm list-usage --location swedencentral --query "[?contains(name.value,'lowPriority') || contains(name.value,'standardDSv5Family')].{name:name.localizedValue, used:currentValue, limit:limit}" -o table
+```
+
+The D4s v5 needs 4 vCPUs. If the Spot ("low priority") limit is below 4, do one of these:
 
 - Ask for an increase in the portal: Quotas, then Compute.
 - Set `use_spot = false` in Terraform. On-demand costs about $0.22 an hour instead of $0.04.
+
+Also register the providers Terraform needs:
+
+```powershell
+foreach ($ns in 'Microsoft.Compute','Microsoft.Network','Microsoft.Storage','Microsoft.KeyVault','Microsoft.Consumption','Microsoft.ManagedIdentity','Microsoft.DevTestLab') { az provider register --namespace $ns --wait }
+```
 
 ## 6. Choose a name prefix
 
@@ -68,7 +82,7 @@ The prefix names everything, so it has to fit the strictest rule:
 
 | Resource | Name | Rule |
 | :--- | :--- | :--- |
-| DNS label | `<prefix>.uksouth.cloudapp.azure.com` | Lowercase letters, digits, and hyphens. Unique in UK South |
+| DNS label | `<prefix>.<location>.cloudapp.azure.com` | Lowercase letters, digits, and hyphens. Unique in the region |
 | Storage account | `<prefix>sa` | 3 to 24 lowercase letters and digits only. Globally unique |
 | Key Vault | `<prefix>-kv` | 3 to 24 characters. Globally unique |
 
@@ -127,7 +141,7 @@ cloud-init installs Docker and clones `repo_url` at `repo_ref` into `/opt/hwf-po
 The VM does not pull new commits by itself. To deploy a change:
 
 ```powershell
-az vm run-command invoke -g hwfpocpy-rg -n hwfpocpy-vm --command-id RunShellScript --scripts "cd /opt/hwf-poc && git pull && systemctl restart hwf-poc"
+az vm run-command invoke -g hwfpocpy-rg -n hwfpocpy-vm-swedencentral --command-id RunShellScript --scripts "cd /opt/hwf-poc && git pull && systemctl restart hwf-poc"
 ```
 
 To read a secret, for example the seed-builder password for a browser sign-in:
@@ -141,8 +155,8 @@ az keyvault secret show --vault-name hwfpocpy-kv --name seed-builder-password --
 The VM shuts down at 22:00 UK time every day. Stop it yourself between sessions, so that only the disk and the IP are charged:
 
 ```powershell
-az vm deallocate -g hwfpocpy-rg -n hwfpocpy-vm
-az vm start -g hwfpocpy-rg -n hwfpocpy-vm
+az vm deallocate -g hwfpocpy-rg -n hwfpocpy-vm-swedencentral
+az vm start -g hwfpocpy-rg -n hwfpocpy-vm-swedencentral
 ```
 
 `terraform destroy` removes everything, including the Entra app registration, groups, and test users.

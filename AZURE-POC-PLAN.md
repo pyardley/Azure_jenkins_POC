@@ -93,10 +93,12 @@ Use Terraform in a new `infra/terraform/` folder. HMCTS uses Terraform, and the 
 
 Add `infra/cloud-init.yaml`. It installs Docker, clones the repository, fetches the secrets from Key Vault into `.env` using an IMDS token, and runs `docker compose -f compose.yaml -f compose.azure.yaml up -d`.
 
-**Status, 5 December 2026.** Written, validated, and planned against the personal subscription (45 resources), not yet applied. Decisions taken while writing it:
+**Status, 5 December 2026.** Applied to the personal subscription in Sweden Central (52 resources). Decisions taken:
 
-- `use_spot = false`. The free trial allows 3 Spot vCPUs and 4 regular vCPUs in UK South, so a D4s v5 fits only as on-demand.
-- Prefix `hwfpocpy`: `hwfpocpy.uksouth.cloudapp.azure.com`, storage account `hwfpocpysa`, Key Vault `hwfpocpy-kv`.
+- `use_spot = false`. The free trial allows 3 Spot vCPUs and 4 regular vCPUs per region, so a D4s v5 fits only as on-demand.
+- `location = "swedencentral"`. UK South refuses every 4 vCPU, 16 GB size to this free trial subscription (`NotAvailableForSubscription`), including D4s v5. Sweden Central offers D4s v5 with the same quota. UK West offers only v7 sizes, which need NVMe disks.
+- Prefix `hwfpocpy`: `hwfpocpy.swedencentral.cloudapp.azure.com`, storage account `hwfpocpysa`, Key Vault `hwfpocpy-kv`, VM `hwfpocpy-vm-swedencentral`. The VM name includes the region, because Entra keeps a failed VM's managed identity with its region and refuses the same name elsewhere.
+- Register `Microsoft.DevTestLab` before applying, for the auto-shutdown schedule.
 - Terraform also creates the `seed-builder` and `mcp-reader` users and generates every secret: the client secret, the cookie secret, the break-glass admin password, the test users' passwords, and both Jenkins API tokens. All of them go to Key Vault, and all of them are in the local state file, which is gitignored.
 - The person who runs Terraform is put in all four groups.
 - A systemd unit, not cloud-init alone, fetches the secrets and starts Compose, so the stack comes back after the daily auto-shutdown. The `.env` it writes also carries `PUBLIC_FQDN`, `OAUTH2_PROXY_COOKIE_SECRET`, `BUNDLE_BLOB_ACCOUNT`, and `BUNDLE_BLOB_CONTAINER` for the later tasks.
