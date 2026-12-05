@@ -148,13 +148,14 @@ resource "azuread_application_password" "jenkins" {
 }
 
 resource "random_password" "test_user" {
-  for_each         = toset(["seed-builder", "mcp-reader"])
-  length           = 24
-  min_upper        = 2
-  min_lower        = 2
-  min_numeric      = 2
-  min_special      = 2
-  override_special = "!#%*-_=+"
+  for_each    = toset(["seed-builder", "mcp-reader"])
+  length      = 24
+  min_upper   = 2
+  min_lower   = 2
+  min_numeric = 2
+  # Typed or pasted into the Microsoft sign-in page, where % and = were
+  # mangled. Upper, lower, and digits meet Entra's complexity rule.
+  special = false
 }
 
 # seed-builder queues the seeded builds. mcp-reader is in no group and gets a
