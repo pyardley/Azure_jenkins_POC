@@ -13,7 +13,7 @@ Relative file links in this plan point into the existing repository at `C:\Users
 - [x] Add `JOB_PATH` to `seed.sh`, `check-reader.sh`, and the Postman environment
 - [x] Add the azure-blob backend to `publish_bundle.py` (standard library, IMDS token, blob metadata) and update `bundle-target.env` and the Jenkinsfile post step
 - [x] Add `mcp-server/blob_client.py`, choose the client in `server.py`, add `azure-identity`, and write `test_blob_paths.py`
-- [ ] Run the six phase 1 acceptance checks, including the whoAmI anonymous test and the shared key refusal
+- [x] Run the six phase 1 acceptance checks, including the whoAmI anonymous test and the shared key refusal
 - [ ] Phase 2: staff app agent image, Postgres service, per-app `ci.sh`, staff failure modes including `port_in_use`, job `HMCTS_d_to_i/hwf-staffapp/master`
 - [ ] Update `README.md`, `LOG-ACCESS-OPTIONS.md`, and `SECURITY-AUDIT.md`
 
@@ -169,6 +169,22 @@ Add `infra/cloud-init.yaml`. It installs Docker, clones the repository, fetches 
 4. A seeded build writes `HwF/publicapp/build-<n>.txt` with metadata. `az storage blob list --auth-mode key` is refused because shared key access is off.
 5. The MCP lists and reads builds for a member of `hwf-poc-summary-readers`. A non-member gets 403.
 6. The lifecycle rule is present, and the budget alert is set.
+
+**Results, 5 December 2026.** All six passed on `hwfpocpy.swedencentral.cloudapp.azure.com`.
+
+1. Anonymous requests got a 302 to the tenant's authorize endpoint, with scope `openid email profile`. HTTP redirected to HTTPS.
+2. After the Microsoft sign-in, whoAmI reported `"anonymous":true`.
+3. `seed-builder` started build 2 (`missing_config`). `mcp-reader` saw the job without Build with Parameters. Submitting the form gave "44f639d6-… is missing the Job/Build permission". The user ID is the object ID.
+4. Build 2 wrote `HwF/publicapp/build-2.txt` with `result=FAILURE` and `failure_mode=missing_config`. `--auth-mode key` got `KeyBasedAuthenticationNotPermitted`.
+5. `check_acceptance.py` passed through the MCP tools, with a device-code sign-in as a summary reader. The source is the blob URL, the decoy is redacted, and `config/settings.yml` is named. `mcp-reader` signed in, and the listing got HTTP 403.
+6. The `delete-old-summaries` rule deletes `build-summaries/HwF/` after 30 days. The $20 monthly budget alerts at 80% actual and 100% forecast.
+
+Fixed on the way:
+
+- oauth2-proxy adds a `groups` scope when allowed groups are set, and Entra refuses it with AADSTS650053. `OAUTH2_PROXY_SCOPE` is now `openid email profile`, and the groups claim comes from the app registration.
+- The test users have no mail attribute, so `OAUTH2_PROXY_OIDC_EMAIL_CLAIM=preferred_username`.
+- The test user passwords use letters and digits only, because `%` and `=` were mangled when pasted into the sign-in page.
+- Moving region reused the resource IDs of the storage role assignments. Azure's clean-up of the old account deleted the new assignments, so build 1's upload got HTTP 403. A second apply recreated them.
 
 ## Phase 2: the staff app, to match build 39
 
