@@ -37,9 +37,11 @@ To run a demo, see [DEMO.md](DEMO.md). Open work is in [TODO.md](TODO.md).
 
 ## Architecture
 
-![Architecture. The browser reaches Jenkins through Caddy and oauth2-proxy. Two agents run the builds, the staff agent uses Postgres, and both publish redacted summaries to the blob container, which the MCP on the laptop reads.](docs/architecture.svg)
+![Architecture. Azure is the blue border. Inside it, the virtual machine is separate from Entra ID, Key Vault, and the blob container, which are Azure services and do not run on the VM. The laptop and GitHub are outside Azure.](docs/architecture.svg)
 
-Each build's post step writes `build-summary.txt`, redacts it, and uploads it to the store. The MCP reads only that store, with the developer's own Entra sign-in, and never calls Jenkins. On the laptop the same Compose file runs Jenkins, both agents, and Postgres on `127.0.0.1:8081`, without Caddy, oauth2-proxy, or publishing. The dotted lines are sign-ins and optional paths.
+The blue border is the Azure subscription. The blob container, Microsoft Entra ID, and Key Vault are Azure services in that subscription, and none of them run on the VM. The VM's network security group allows inbound 443 only, and SSH is closed. Jenkins, both agents, and Postgres listen on the Docker network and have no public port.
+
+Each build's post step writes `build-summary.txt`, redacts it, and the VM's managed identity uploads it to the `build-summaries` container. Shared key access is off. The MCP reads only that container, with the developer's own Entra sign-in, and never calls Jenkins. On the laptop the same Compose file runs Jenkins, both agents, and Postgres on `127.0.0.1:8081`, without Caddy, oauth2-proxy, or publishing. The dotted lines are sign-ins. GitHub is outside Azure and is used only when `BUNDLE_STORE=github`.
 
 ## What the job runs
 
