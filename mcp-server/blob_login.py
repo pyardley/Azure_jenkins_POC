@@ -40,7 +40,13 @@ def main():
         cache_persistence_options=persistence(),
         prompt_callback=prompt,
     )
-    record = credential.authenticate(scopes=[SCOPE])
+    from azure.core.exceptions import ClientAuthenticationError
+
+    try:
+        record = credential.authenticate(scopes=[SCOPE])
+    except ClientAuthenticationError as exc:
+        print("Sign-in did not complete: %s" % exc.message, file=sys.stderr)
+        return 1
     path = directory / RECORD_FILE
     path.write_text(record.serialize(), encoding="utf-8")
     path.chmod(0o600)
