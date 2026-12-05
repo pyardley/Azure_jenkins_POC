@@ -15,7 +15,7 @@ Relative file links in this plan point into the existing repository at `C:\Users
 - [x] Add `mcp-server/blob_client.py`, choose the client in `server.py`, add `azure-identity`, and write `test_blob_paths.py`
 - [x] Run the six phase 1 acceptance checks, including the whoAmI anonymous test and the shared key refusal
 - [ ] Phase 2: staff app agent image, Postgres service, per-app `ci.sh`, staff failure modes including `port_in_use`, job `HMCTS_d_to_i/hwf-staffapp/master`
-- [ ] Update `README.md`, `LOG-ACCESS-OPTIONS.md`, and `SECURITY-AUDIT.md`
+- [x] Update `README.md`, `LOG-ACCESS-OPTIONS.md`, and `SECURITY-AUDIT.md` (phase 1; phase 2 adds the staff app)
 
 ## Goal
 

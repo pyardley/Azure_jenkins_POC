@@ -6,7 +6,7 @@ Date: 4 December 2026. Scope: ways for Claude to read build logs from a Jenkins 
 
 Fifteen routes are compared below. They fall into four groups: Jenkins pushes a summary out, Claude's side pulls from Jenkins, a person carries the log across, and the remaining ways to call the Jenkins API directly.
 
-Pushing is still the right design. It is what this repository does, and it is the only group that needs no route into Jenkins and gives two redaction passes. For live use, the store should move from a personal GitHub repository to an Azure Blob Storage container in the HMCTS tenant (option 2). That removes both long-lived secrets, ties read access to each person's Entra sign-in, and gives real deletion.
+Pushing is still the right design. It is what this repository does, and it is the only group that needs no route into Jenkins and gives two redaction passes. For live use, the store should move from a personal GitHub repository to an Azure Blob Storage container in the HMCTS tenant (option 2). That removes both long-lived secrets, ties read access to each person's Entra sign-in, and gives real deletion. Option 2 was built and tested on 5 December 2026, in an Azure proof of concept with the same two Entra layers (see [Tested on Azure](#tested-on-azure-5-december-2026)).
 
 Pulling through the application proxy with a Microsoft token (option 5) does not work as Jenkins is configured today. There are two Entra layers, and passing the first does not identify the caller to the second. A signed-in request that had passed the proxy was answered by Jenkins as `anonymous`.
 
@@ -17,7 +17,7 @@ Direct access to the Jenkins API is possible, but not from outside as things sta
 | # | Option | Credential on the Claude side | Redaction before the model | Copy of the log at rest | Needs from HMCTS | Verdict |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | Private GitHub repository (current) | GitHub App key, one repository, read only | Two passes | Git history, permanent | Organisation repository, ruleset, sign-off | Works now. Keep for the proof of concept |
-| 2 | Azure Blob Storage | The user's Entra sign-in, read on one container | Two passes | Blob, deleted by a lifecycle rule | A container and two role assignments | Best fit for live use |
+| 2 | Azure Blob Storage | The user's Entra sign-in, read on one container | Two passes | Blob, deleted by a lifecycle rule | A container and two role assignments | Best fit for live use. Tested on Azure |
 | 3 | Log Analytics workspace | The user's Entra sign-in, read on one table | Two passes | Table with a retention period | Ingestion rule, table, roles | Only if queries across builds are wanted |
 | 4 | GitHub check run on the commit | GitHub read on the application repository | Two passes | On the commit, cannot be deleted | Checks write for the Jenkins app | Ruled out. The repository is public |
 | 5 | Entra token through the proxy | The user's refresh token, with all their Jenkins permissions | One pass | None | App registration, consent, and a Jenkins change | Closed. Jenkins takes no identity from the proxy |
@@ -139,13 +139,22 @@ The same post step uploads the same redacted summary to a blob container instead
 **Disadvantages**
 
 - It needs PlatOps: a container, a lifecycle rule, and two role assignments. Whether the build agent pod has an identity that can be given the writer role is not known.
-- The MCP runs in Docker, as `nobody`, with no Azure sign-in. It would need the host's `az login` state passed in, a device-code sign-in of its own, or to run on the host. Each has a cost.
-- `github_client.py` would be replaced by a blob client, with `azure-identity` and `azure-storage-blob` added to the hashed requirements.
+- The MCP runs in Docker, as `nobody`, with no Azure sign-in. The proof of concept gives it a device-code sign-in of its own, cached in a volume. That cache holds a refresh token, limited to Azure Storage by a dedicated public client app.
+- A blob client sits beside `github_client.py`, with `azure-identity` added to the hashed requirements. `azure-storage-blob` was not needed: two REST calls cover it.
 - If the storage account is restricted to private networks, readers need the VPN.
 - The existing `buildlog-storage-account` credential is an account key. Reusing that key would be a step backwards. This option is only better with role-based access.
 - It does not work with a claude.ai custom connector unless the MCP is also hosted.
 
 **Needs:** a container, role assignments for one writer identity and one reader group, a lifecycle rule, and the same data protection sign-off.
+
+#### Tested on Azure, 5 December 2026
+
+The proof of concept in this repository runs the job on an Azure VM, behind oauth2-proxy for layer 1 and the Entra ID plugin for layer 2. All six acceptance checks passed. The details are in `AZURE-POC-PLAN.md`.
+
+- **Writer.** `publish_bundle.py` uploads `build-<n>.txt` with an IMDS token from the VM's managed identity, which has Storage Blob Data Contributor on the container. It uses the standard library only. The result and failure mode go in blob metadata, which replaces the README index, so parallel builds cannot race on it.
+- **Reader.** The MCP builds its index from List Blobs with metadata, and reads the same allow-listed files as before. The four tool names did not change. A member of the reader group passed `check_acceptance.py`, and a signed-in non-member got HTTP 403.
+- **Storage.** `az storage blob list --auth-mode key` was refused with `KeyBasedAuthenticationNotPermitted`. The lifecycle rule deletes summaries after 30 days.
+- **Not covered.** The VM's identity is reachable from every build step through IMDS, and in the proof of concept it can also read Key Vault. In production, that identity would be a workload identity on the agent pod, scoped to the publishing step if possible. See finding 17 in `SECURITY-AUDIT.md`.
 
 ### 3. Log Analytics workspace
 
@@ -459,7 +468,8 @@ The Jenkins community publishes an [MCP Server plugin](https://plugins.jenkins.i
 
 - Checked: the anonymous 302 from `build.hmcts.net`, the public Jenkins configuration in `hmcts/cnp-flux-config`, Microsoft's and Anthropic's published documentation, and this repository.
 - Checked by Paul in his own browser: a request that passed the proxy after a Microsoft sign-in reached Jenkins as `anonymous`.
-- Not checked: no Bearer token and no Jenkins API token was sent to `build.hmcts.net`. Options 2, 3, 6, 7, and 11 to 15 are untested designs. Option 5 was not built, and the test above is the reason not to.
+- Checked in the Azure proof of concept: the same `anonymous` result after the oauth2-proxy sign-in, and option 2 end to end, as described under option 2.
+- Not checked: no Bearer token and no Jenkins API token was sent to `build.hmcts.net`. Options 3, 6, 7, and 11 to 15 are untested designs. Option 2 was tested in a personal tenant, not in HMCTS. Option 5 was not built, and the test above is the reason not to.
 - The Jenkins MCP Server plugin was read about, not installed. Its tool list comes from its README.
 - The search for a Jenkins plugin that accepts Entra Bearer tokens covered the Entra ID plugin and the OpenID Connect plugin. Neither does. Another plugin may exist.
 - The public configuration file may not match what is deployed. The agent pods' identity, any internal route, and the contents of the build-log storage account are not visible from outside.

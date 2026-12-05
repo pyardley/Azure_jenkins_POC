@@ -46,6 +46,7 @@ services:
         condition: service_healthy
     environment:
       PUBLISH_FAILURE_BUNDLE: ${PUBLISH_FAILURE_BUNDLE:-false}
+      BUNDLE_STORE: ${BUNDLE_STORE:-}
       BUNDLE_GITHUB_REPO: ${BUNDLE_GITHUB_REPO:-}
       BUNDLE_GITHUB_BRANCH: ${BUNDLE_GITHUB_BRANCH:-}
       BUNDLE_GITHUB_DIR: ${BUNDLE_GITHUB_DIR:-}
@@ -93,6 +94,7 @@ services:
       HOME: /var/lib/hwf-mcp
       PYTHONDONTWRITEBYTECODE: "1"
       PYTHONUNBUFFERED: "1"
+      BUNDLE_STORE: ${BUNDLE_STORE:-}
       BUNDLE_GITHUB_READ_TOKEN: ${BUNDLE_GITHUB_READ_TOKEN:-}
       BUNDLE_GITHUB_APP_DIR: /app/github-app
       BUNDLE_BLOB_AUTH: device

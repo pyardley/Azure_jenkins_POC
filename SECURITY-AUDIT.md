@@ -14,20 +14,26 @@ The publishing side is weaker. The token that writes summaries is a full-account
 | :--- | :--- | :--- |
 | High | 1. The write token has full account scope and is visible to every build step | Fixed in code. Token swap is a manual step |
 | High | 2. Redaction misses common secret formats | Fixed |
-| High | 3. Production logs may contain personal data, and git keeps it permanently | Partly fixed. Live use needs sign-off |
+| High | 3. Production logs may contain personal data, and git keeps it permanently | Partly fixed. The blob store deletes after 30 days. Live use needs sign-off |
 | Medium | 4. The MCP falls back to the write token | Fixed |
-| Medium | 5. The GitHub App private key is a plain file that AI tools can read | Partly fixed. `.cursorignore` is a manual step |
+| Medium | 5. The GitHub App private key is a plain file that AI tools can read | Partly fixed. `.cursorignore` is a manual step. The blob store needs no key |
 | Medium | 6. The installation token is not narrowed | Fixed |
 | Medium | 7. Prompt injection through summary content | Fixed |
 | Medium | 8. Unpinned images and unverified downloads | Fixed |
 | Medium | 9. The private key is sent in the Docker build context | Fixed |
-| Medium | 10. The summary repository has no branch protection | Open. Needs an organisation repository |
+| Medium | 10. The summary repository has no branch protection | Open for GitHub. Does not apply to the blob store |
 | Low | 11. The build agent runs as root and sources a workspace file | Fixed |
 | Low | 12. Default local passwords | Fixed |
 | Low | 13. The registration script does not check `state` | Fixed |
 | Low | 14. Credentials in a git remote URL would be published | Fixed |
 | Low | 15. The MCP reads the whole response before applying the size cap | Fixed |
 | Low | 16. The Jenkins console itself is not redacted | Fixed for the writer token |
+| Medium | 17. Every build step can get the VM's storage and Key Vault tokens from IMDS | Open. Accepted for the proof of concept, not for live use |
+| Low | 18. The MCP's blob sign-in is cached unencrypted in a Docker volume | Mitigated. The token is limited to Azure Storage |
+| Low | 19. Terraform state holds every generated secret | Open. Local state only |
+| Low | 20. Jenkins is reachable from the internet behind one proxy | Mitigated. Two Entra layers, ports 80 and 443 only |
+
+Findings 17 to 20 cover the Azure deployment added on 5 December 2026. See [Azure deployment](#azure-deployment-5-december-2026).
 
 ## Remediation, 4 December 2026
 
@@ -224,6 +230,54 @@ Steps a person has to take:
 
 **Fix.** Nothing to change for the fixture. In production, the credentials-binding plugin's masking (finding 1) covers bound secrets.
 
+## Azure deployment, 5 December 2026
+
+Scope: `infra/terraform/`, `infra/cloud-init.yaml`, `compose.azure.yaml`, the blob writer in `publish_bundle.py`, and `mcp-server/blob_client.py`, as deployed to the personal subscription.
+
+**Effect on earlier findings.**
+
+- **3.** Summaries stay in a tenant-owned container, and a lifecycle rule deletes `build-summaries/HwF/` after 30 days, so a redaction miss can be removed by deleting one blob. Personal data that redaction cannot match still needs data protection sign-off.
+- **5.** Neither side of the blob store holds a long-lived secret. The writer is the VM's managed identity. The reader is the developer's own sign-in.
+- **10.** There is no history to rewrite. The writer identity can still overwrite or delete a blob. Blob versioning and soft delete are off, and are worth turning on for live use.
+
+### 17. Every build step can get the VM's tokens from IMDS (Medium)
+
+**Evidence.** The VM's system-assigned identity has Storage Blob Data Contributor on the container and Key Vault Secrets User on `hwfpocpy-kv`. The agent container reaches `169.254.169.254` through the Docker bridge, so any process in any build stage can request a token for either.
+
+**Risk.** Code in a build, such as a compromised gem or a test, could:
+- overwrite or delete summaries, or write misleading ones that the MCP then trusts;
+- read every Key Vault secret: the Entra client secret, the oauth2-proxy cookie secret, the break-glass admin password, and the test users' passwords and API tokens.
+
+The fixture builds a pinned commit, so this is a design gap for live use rather than a present exposure. It is the same gap production would have if the agent pod's identity could read the vault.
+
+**Fix.**
+- Block IMDS from the build containers with an iptables rule on the Docker bridge. Give the publish step its token another way, for example a short-lived SAS minted by the controller for one blob name, or a separate publishing container.
+- Use a separate identity for Key Vault that only the boot unit uses, or drop the VM's vault role after first boot and re-grant it on redeploy.
+- In production, use a workload identity on the agent pod with the blob role only, and never a vault role.
+- Turn on blob versioning so an overwrite is recoverable.
+
+### 18. The MCP's blob sign-in is cached unencrypted in a Docker volume (Low)
+
+**Evidence.** `blob_login.py` stores an MSAL token cache with `allow_unencrypted_storage`, and an account record, in the `mcp_auth` volume. The directory is mode 700 and owned by `nobody`.
+
+**Risk.** Anyone with Docker access on the laptop can copy the refresh token and read summaries as that person until it expires or is revoked. The token is issued to `hwf-summaries-mcp`, which can request Azure Storage only, and Storage Blob Data Reader limits it to one container. The Azure CLI's client would have allowed tokens for other Azure services.
+
+**Fix.** Accept for the proof of concept. Delete the volume to sign out. For live use, Conditional Access token lifetime and sign-in frequency apply.
+
+### 19. Terraform state holds every generated secret (Low)
+
+**Evidence.** The client secret, cookie secret, admin and test-user passwords, and both API tokens are generated by Terraform and stored in Key Vault. They are also in `infra/terraform/terraform.tfstate`, which is gitignored and stays on this PC.
+
+**Fix.** For live use, keep state in a storage account with role-based access, or have Key Vault generate the secrets so they never pass through state.
+
+### 20. Jenkins is reachable from the internet behind one proxy (Low)
+
+**Evidence.** The network security group allows 80 and 443 from anywhere. Caddy terminates TLS and forwards everything to oauth2-proxy. SSH is closed, and administration uses `az vm run-command`.
+
+**Risk.** A flaw in oauth2-proxy would expose Jenkins's login page. Jenkins then still requires its own Entra sign-in, and anonymous users have `Job/Discover` only. The acceptance checks confirmed both layers.
+
+**Fix.** Keep the proxy and Caddy images pinned and refresh them. Restricting the security group to known addresses would help, but it breaks the point of testing the public sign-in path.
+
 ## What is left
 
 The code changes are listed under Remediation near the top. What remains is in order:
@@ -232,3 +286,4 @@ The code changes are listed under Remediation near the top. What remains is in o
 2. Add `.cursorignore`.
 3. Before any live rollout, move the summary repository to the HMCTS organisation with a ruleset and a retention period, and get data protection sign-off.
 4. Refresh the pins in `jenkins/plugins.txt`, the Dockerfiles, and `mcp-server/requirements.txt` on a schedule, so pinning does not turn into running old versions with known vulnerabilities.
+5. Before the Azure design carries real builds, close finding 17: block IMDS from build containers and take the Key Vault role away from the identity builds can reach.
