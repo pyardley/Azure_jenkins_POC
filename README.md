@@ -8,6 +8,39 @@ The same stack also runs on an Azure VM behind Microsoft Entra ID, with the two 
 
 The host only needs Docker Desktop. The public app agent image contains Ruby 4.0.9, Node 22, Chromium, and commit `b1d15f83c0a9b08b1ef8d190b99a02ce600838e5` (`Keys tidy up`). The staff app has its own agent and Postgres. See [Staff app](#staff-app).
 
+To run a demo, see [DEMO.md](DEMO.md). Open work is in [TODO.md](TODO.md).
+
+## Contents
+
+- [Architecture](#architecture)
+- [What the job runs](#what-the-job-runs)
+- [Start](#start)
+- [Try one mode before Jenkins](#try-one-mode-before-jenkins)
+- [Seed the eval builds](#seed-the-eval-builds)
+- [Staff app](#staff-app)
+- [Connect chat](#connect-chat)
+- [Use Claude Code on a Mac](#use-claude-code-on-a-mac)
+  - [1. Install Docker Desktop](#1-install-docker-desktop)
+  - [2. Install Claude Code](#2-install-claude-code)
+  - [3. Copy the project onto the Mac](#3-copy-the-project-onto-the-mac)
+  - [4. Start Jenkins](#4-start-jenkins)
+  - [5. Seed the builds](#5-seed-the-builds)
+  - [6. Start Claude Code in this directory](#6-start-claude-code-in-this-directory)
+  - [7. Ask with the skill](#7-ask-with-the-skill)
+  - [If the skill cannot see the builds](#if-the-skill-cannot-see-the-builds)
+- [Failure bundles on GitHub](#failure-bundles-on-github)
+- [Azure](#azure)
+- [Production Jenkins](#production-jenkins)
+- [Users](#users)
+- [Checks](#checks)
+- [When a change does not show up](#when-a-change-does-not-show-up)
+
+## Architecture
+
+![Architecture. The browser reaches Jenkins through Caddy and oauth2-proxy. Two agents run the builds, the staff agent uses Postgres, and both publish redacted summaries to the blob container, which the MCP on the laptop reads.](docs/architecture.svg)
+
+Each build's post step writes `build-summary.txt`, redacts it, and uploads it to the store. The MCP reads only that store, with the developer's own Entra sign-in, and never calls Jenkins. On the laptop the same Compose file runs Jenkins, both agents, and Postgres on `127.0.0.1:8081`, without Caddy, oauth2-proxy, or publishing. The dotted lines are sign-ins and optional paths.
+
 ## What the job runs
 
 One job, `HMCTS_d_to_i/hwf-publicapp/master` (URL `/job/HMCTS_d_to_i/job/hwf-publicapp/job/master/`, the same shape as `build.hmcts.net`), on a single Ruby agent. The controller has no executors. The stage names match the staff-app master view. Checkout also applies `FAILURE_MODE` on this controller. Build checks the bundle, installs the locked Node dependencies, builds CSS and JS, and boots Rails. Static checks / Container build runs `rspec -t ~smoke` with JUnit at `tmp/test/rspec.xml`, then RuboCop, and does not build an image. A red RSpec run does not start RuboCop. Smoke Test - AKS aat writes a local pod log and a passing smoke result. Functional Test - aat runs Cucumber in the agent, with JUnit under `tmp/test/cucumber-functional` and a local functional pod log.

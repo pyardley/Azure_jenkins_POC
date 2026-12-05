@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 910" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1180" height="910" fill="#ffffff"/>
+  <style>
+    .group { fill: #f4f7fb; stroke: #8aa0b8; stroke-width: 1.5; }
+    .box { fill: #ffffff; stroke: #243444; stroke-width: 1.5; }
+    .store { fill: #eef7f1; stroke: #2e7d4f; stroke-width: 1.5; }
+    .title { font-size: 15px; font-weight: 700; fill: #1b2836; }
+    .name { font-size: 14px; font-weight: 650; fill: #1b2836; }
+    .sub { font-size: 12px; fill: #4c5d6e; }
+    .solid { stroke: #243444; stroke-width: 1.5; fill: none; }
+    .dashed { stroke: #5b6b7c; stroke-width: 1.5; fill: none; stroke-dasharray: 6 4; }
+    .elabel { font-size: 11px; fill: #33414f; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-append">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#243444"/>
+    </marker>
+    <marker id="arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-append">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b6b7c"/>
+    </marker>
+  </defs>
+
+  <rect class="box" x="32" y="24" width="218" height="96" rx="8"/>
+  <text class="name" x="141" y="66" text-anchor="middle">Browser</text>
+  <text class="sub" x="141" y="88" text-anchor="middle">the demo</text>
+
+  <rect class="group" x="16" y="140" width="250" height="410" rx="12"/>
+  <text class="title" x="32" y="164">Developer laptop</text>
+  <rect class="box" x="32" y="178" width="218" height="112" rx="8"/>
+  <text class="name" x="141" y="222" text-anchor="middle">Cursor or Claude Code</text>
+  <text class="sub" x="141" y="244" text-anchor="middle">jenkins-from-tools skill</text>
+  <rect class="box" x="32" y="336" width="218" height="194" rx="8"/>
+  <text class="name" x="141" y="366" text-anchor="middle">MCP container</text>
+  <text class="sub" x="141" y="390" text-anchor="middle">list_recent_builds</text>
+  <text class="sub" x="141" y="408" text-anchor="middle">get_build</text>
+  <text class="sub" x="141" y="426" text-anchor="middle">get_test_report</text>
+  <text class="sub" x="141" y="444" text-anchor="middle">get_console_tail</text>
+  <text class="sub" x="141" y="470" text-anchor="middle">read-only, no Jenkins</text>
+  <text class="sub" x="141" y="500" text-anchor="middle">your own Entra sign-in</text>
+
+  <line class="solid" x1="141" y1="290" x2="141" y2="336" marker-end="url(#arrow)"/>
+  <text class="elabel" x="150" y="318">stdio</text>
+
+  <rect class="group" x="286" y="16" width="560" height="824" rx="12"/>
+  <text class="title" x="302" y="42">Azure VM — Docker Compose</text>
+
+  <rect class="box" x="446" y="58" width="240" height="68" rx="8"/>
+  <text class="name" x="566" y="86" text-anchor="middle">Caddy</text>
+  <text class="sub" x="566" y="106" text-anchor="middle">TLS on 443</text>
+
+  <rect class="box" x="446" y="156" width="240" height="78" rx="8"/>
+  <text class="name" x="566" y="188" text-anchor="middle">oauth2-proxy</text>
+  <text class="sub" x="566" y="210" text-anchor="middle">sign-in layer 1</text>
+
+  <rect class="box" x="406" y="266" width="320" height="108" rx="8"/>
+  <text class="name" x="566" y="300" text-anchor="middle">Jenkins controller</text>
+  <text class="sub" x="566" y="322" text-anchor="middle">Entra ID plugin, sign-in layer 2</text>
+  <text class="sub" x="566" y="344" text-anchor="middle">hwf-publicapp and hwf-staffapp</text>
+
+  <rect class="box" x="320" y="456" width="236" height="104" rx="8"/>
+  <text class="name" x="438" y="496" text-anchor="middle">Agent hwf</text>
+  <text class="sub" x="438" y="518" text-anchor="middle">hwf-publicapp tree</text>
+  <text class="sub" x="438" y="536" text-anchor="middle">Ruby 4.0.9, Chromium</text>
+
+  <rect class="box" x="320" y="600" width="236" height="104" rx="8"/>
+  <text class="name" x="438" y="640" text-anchor="middle">Agent hwf-staffapp</text>
+  <text class="sub" x="438" y="662" text-anchor="middle">hwf-staffapp tree</text>
+  <text class="sub" x="438" y="680" text-anchor="middle">Ruby 4.0.10, Chromium</text>
+
+  <rect class="box" x="320" y="744" width="236" height="76" rx="8"/>
+  <text class="name" x="438" y="776" text-anchor="middle">Postgres 16</text>
+  <text class="sub" x="438" y="798" text-anchor="middle">staff test databases</text>
+
+  <rect class="group" x="866" y="16" width="298" height="168" rx="12"/>
+  <text class="title" x="882" y="40">Microsoft Entra ID</text>
+  <rect class="box" x="882" y="52" width="266" height="116" rx="8"/>
+  <text class="name" x="1015" y="78" text-anchor="middle">Groups</text>
+  <text class="sub" x="1015" y="100" text-anchor="middle">hwf-poc-users</text>
+  <text class="sub" x="1015" y="118" text-anchor="middle">hwf-poc-developers, hwf-poc-admins</text>
+  <text class="sub" x="1015" y="140" text-anchor="middle">hwf-poc-summary-readers</text>
+
+  <rect class="box" x="866" y="206" width="298" height="104" rx="8"/>
+  <text class="name" x="1015" y="248" text-anchor="middle">Key Vault</text>
+  <text class="sub" x="1015" y="270" text-anchor="middle">secrets written to .env</text>
+  <text class="sub" x="1015" y="288" text-anchor="middle">when the VM boots</text>
+
+  <rect class="store" x="866" y="446" width="298" height="200" rx="8"/>
+  <text class="name" x="1015" y="488" text-anchor="middle">Blob container</text>
+  <text class="sub" x="1015" y="512" text-anchor="middle">build-summaries</text>
+  <text class="sub" x="1015" y="532" text-anchor="middle">HwF/publicapp</text>
+  <text class="sub" x="1015" y="552" text-anchor="middle">HwF/staffapp</text>
+  <text class="sub" x="1015" y="576" text-anchor="middle">deleted after 30 days</text>
+  <text class="sub" x="1015" y="608" text-anchor="middle">shared key access off</text>
+
+  <rect class="box" x="866" y="724" width="298" height="96" rx="8"/>
+  <text class="name" x="1015" y="762" text-anchor="middle">GitHub repo</text>
+  <text class="sub" x="1015" y="784" text-anchor="middle">hwf-build-summaries</text>
+  <text class="sub" x="1015" y="802" text-anchor="middle">the alternative store</text>
+
+  <line class="solid" x1="250" y1="72" x2="400" y2="72"/>
+  <line class="solid" x1="400" y1="72" x2="400" y2="92"/>
+  <line class="solid" x1="400" y1="92" x2="446" y2="92" marker-end="url(#arrow)"/>
+  <text class="elabel" x="308" y="64">HTTPS</text>
+
+  <line class="solid" x1="566" y1="126" x2="566" y2="156" marker-end="url(#arrow)"/>
+  <line class="solid" x1="566" y1="234" x2="566" y2="266" marker-end="url(#arrow)"/>
+
+  <line class="solid" x1="470" y1="374" x2="470" y2="436"/>
+  <line class="solid" x1="470" y1="436" x2="300" y2="436"/>
+  <line class="solid" x1="300" y1="436" x2="300" y2="508"/>
+  <line class="solid" x1="300" y1="508" x2="320" y2="508" marker-end="url(#arrow)"/>
+  <line class="solid" x1="300" y1="508" x2="300" y2="652"/>
+  <line class="solid" x1="300" y1="652" x2="320" y2="652" marker-end="url(#arrow)"/>
+  <text class="elabel" x="312" y="428">WebSocket</text>
+
+  <line class="solid" x1="438" y1="704" x2="438" y2="744" marker-end="url(#arrow)"/>
+
+  <line class="dashed" x1="686" y1="195" x2="790" y2="195"/>
+  <line class="dashed" x1="790" y1="195" x2="790" y2="150"/>
+  <line class="dashed" x1="790" y1="150" x2="866" y2="150" marker-end="url(#arrow-grey)"/>
+  <line class="dashed" x1="726" y1="300" x2="820" y2="300"/>
+  <line class="dashed" x1="820" y1="300" x2="820" y2="110"/>
+  <line class="dashed" x1="820" y1="110" x2="866" y2="110" marker-end="url(#arrow-grey)"/>
+  <text class="elabel" x="828" y="134">OIDC</text>
+
+  <line class="dashed" x1="726" y1="340" x2="846" y2="340"/>
+  <line class="dashed" x1="846" y1="340" x2="846" y2="258"/>
+  <line class="dashed" x1="846" y1="258" x2="866" y2="258" marker-end="url(#arrow-grey)"/>
+  <text class="elabel" x="734" y="332">managed identity</text>
+
+  <line class="solid" x1="556" y1="508" x2="866" y2="508" marker-end="url(#arrow)"/>
+  <line class="solid" x1="556" y1="652" x2="866" y2="652" marker-end="url(#arrow)"/>
+  <text class="elabel" x="600" y="572">redacted summary</text>
+  <text class="elabel" x="600" y="590">managed identity</text>
+
+  <line class="solid" x1="250" y1="400" x2="462" y2="400"/>
+  <line class="solid" x1="478" y1="400" x2="1015" y2="400"/>
+  <line class="solid" x1="1015" y1="400" x2="1015" y2="446" marker-end="url(#arrow)"/>
+  <text class="elabel" x="600" y="392">reads the summaries with a device-code sign-in</text>
+
+  <line class="dashed" x1="141" y1="550" x2="141" y2="886"/>
+  <line class="dashed" x1="141" y1="886" x2="1015" y2="886"/>
+  <line class="dashed" x1="1015" y1="886" x2="1015" y2="820" marker-end="url(#arrow-grey)"/>
+  <text class="elabel" x="470" y="878">BUNDLE_STORE=github, the alternative</text>
+</svg>
