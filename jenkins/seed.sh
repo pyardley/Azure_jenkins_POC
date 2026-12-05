@@ -3,6 +3,8 @@
 set -eu
 
 BASE="${JENKINS_URL%/}"
+JOB="${BASE}${JOB_PATH:-/job/HMCTS_d_to_i/job/hwf-publicapp/job/master}"
+JOB="${JOB%/}"
 USER_NAME="${SEED_USER}"
 # Jenkins hashes the lowercase hex. A capital A-F is stored and then rejected.
 TOKEN=$(printf '%s' "${SEED_API_TOKEN}" | tr '[:upper:]' '[:lower:]')
@@ -64,7 +66,7 @@ for mode in $modes; do
     -H "${field}: ${crumb}" \
     -X POST \
     --data "" \
-    "${BASE}/job/hwf-publicapp/buildWithParameters?FAILURE_MODE=${mode}")"
+    "${JOB}/buildWithParameters?FAILURE_MODE=${mode}")"
   case "$code" in
     200|201|302|303) ;;
     *)
@@ -112,7 +114,7 @@ for mode in $modes; do
   result=""
   k=0
   while [ "$k" -lt 180 ]; do
-    build_json="$(curl -fsS -c "$JAR" -b "$JAR" -u "${USER_NAME}:${TOKEN}" "${BASE}/job/hwf-publicapp/${number}/api/json?tree=result")"
+    build_json="$(curl -fsS -c "$JAR" -b "$JAR" -u "${USER_NAME}:${TOKEN}" "${JOB}/${number}/api/json?tree=result")"
     result="$(printf '%s' "$build_json" | sed -n 's/.*"result" *: *"\([A-Z][A-Z]*\)".*/\1/p')"
     if [ -n "$result" ]; then
       break

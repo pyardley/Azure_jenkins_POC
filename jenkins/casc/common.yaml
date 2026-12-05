@@ -1,0 +1,48 @@
+# Loaded when the controller starts, together with one security file that
+# Compose mounts as security.yaml: security-local.yaml on a laptop, or
+# security-entra.yaml on Azure. The job script is the Jenkinsfile at that
+# moment. Restart the controller after editing it.
+# Permissions live in the security files, so these jobs carry no grants.
+# API tokens and the agent secret are created from jenkins/init.groovy.
+
+jenkins:
+  numExecutors: 0
+  mode: NORMAL
+  quietPeriod: 0
+  slaveAgentPort: -1
+  crumbIssuer:
+    standard: {}
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: "bundle-writer"
+              description: "Writes build summaries to BUNDLE_GITHUB_REPO. Bound only in the post step."
+              secret: "${BUNDLE_GITHUB_TOKEN:-}"
+
+jobs:
+  - script: |
+      def pipelineScript = new File("/workspace/pipeline/Jenkinsfile").getText("UTF-8")
+      folder("HMCTS_d_to_i") {
+        description("Same folder shape as build.hmcts.net/job/HMCTS_d_to_i.")
+      }
+      folder("HMCTS_d_to_i/hwf-publicapp") {
+        description("hmcts/hwf-publicapp. One branch job, master, in place of a multibranch scan.")
+      }
+      pipelineJob("HMCTS_d_to_i/hwf-publicapp/master") {
+        description("hmcts/hwf-publicapp build, RSpec, and Cucumber. FAILURE_MODE selects a known result.")
+        quietPeriod(0)
+        parameters {
+          choiceParam("FAILURE_MODE", ["none", "rspec_failure", "cucumber_failure", "compile_error", "buried_error", "flaky", "missing_config"], "Known failure to reproduce")
+          stringParam("HWF_REF", "b1d15f83c0a9b08b1ef8d190b99a02ce600838e5", "Pinned hmcts/hwf-publicapp commit")
+        }
+        definition {
+          cps {
+            script(pipelineScript)
+            sandbox(true)
+          }
+        }
+      }

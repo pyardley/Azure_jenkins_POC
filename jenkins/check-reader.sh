@@ -1,18 +1,21 @@
 #!/bin/sh
-# Confirm mcp-reader can read hwf-publicapp and cannot build or open the script console.
+# Confirm mcp-reader can read the job at JOB_PATH and cannot build or open the script console.
 set -eu
 unset SEED_API_TOKEN
 
 BASE="${JENKINS_URL%/}"
+JOB_PATH="${JOB_PATH:-/job/HMCTS_d_to_i/job/hwf-publicapp/job/master}"
+JOB_PATH="${JOB_PATH%/}"
+JOB="${BASE}${JOB_PATH}"
 USER_NAME="${CHECK_USER}"
 TOKEN=$(printf '%s' "${CHECK_TOKEN}" | tr '[:upper:]' '[:lower:]')
 JAR="$(mktemp)"
 BODY="$(mktemp)"
 trap 'rm -f "$JAR" "$BODY"' EXIT
 
-code="$(curl -sS -c "$JAR" -b "$JAR" -o "$BODY" -w "%{http_code}" -u "${USER_NAME}:${TOKEN}" "${BASE}/job/hwf-publicapp/api/json")"
+code="$(curl -sS -c "$JAR" -b "$JAR" -o "$BODY" -w "%{http_code}" -u "${USER_NAME}:${TOKEN}" "${JOB}/api/json")"
 if [ "$code" != "200" ]; then
-  echo "Reading hwf-publicapp returned HTTP ${code}, expected 200."
+  echo "Reading ${JOB_PATH} returned HTTP ${code}, expected 200."
   exit 1
 fi
 
@@ -29,7 +32,7 @@ code="$(curl -sS -c "$JAR" -b "$JAR" -o "$BODY" -w "%{http_code}" \
   -H "${field}: ${crumb}" \
   -X POST \
   --data "" \
-  "${BASE}/job/hwf-publicapp/buildWithParameters?FAILURE_MODE=none")"
+  "${JOB}/buildWithParameters?FAILURE_MODE=none")"
 if [ "$code" != "403" ]; then
   echo "Build endpoint returned HTTP ${code}, expected 403."
   exit 1
@@ -45,10 +48,11 @@ if [ "$code" != "403" ]; then
   exit 1
 fi
 
+# The credentials plugin answers 404 here to a user without Credentials/View.
 code="$(curl -sS -c "$JAR" -b "$JAR" -o "$BODY" -w "%{http_code}" -u "${USER_NAME}:${TOKEN}" "${BASE}/credentials/store/system/domain/_/api/json")"
-if [ "$code" != "403" ]; then
-  echo "Credential store returned HTTP ${code}, expected 403."
+if [ "$code" != "403" ] && [ "$code" != "404" ]; then
+  echo "Credential store returned HTTP ${code}, expected 403 or 404."
   exit 1
 fi
 
-echo "mcp-reader can read hwf-publicapp and was refused build, script, and credentials."
+echo "mcp-reader can read ${JOB_PATH} and was refused build, script, and credentials."

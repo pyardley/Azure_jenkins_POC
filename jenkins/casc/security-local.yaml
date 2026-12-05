@@ -1,0 +1,34 @@
+# Local users for the laptop. compose.yaml mounts this file as security.yaml.
+# Grants are global so that every job under HMCTS_d_to_i is covered, as the
+# group grants are in security-entra.yaml.
+
+jenkins:
+  systemMessage: "Help with Fees pipeline fixture. Published on 127.0.0.1 only."
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+        - id: "mcp-reader"
+          password: "${MCP_READER_PASSWORD}"
+        - id: "seed-builder"
+          password: "${SEED_BUILDER_PASSWORD}"
+  authorizationStrategy:
+    projectMatrix:
+      entries:
+        - user:
+            name: "admin"
+            permissions:
+              - "Overall/Administer"
+        - user:
+            name: "mcp-reader"
+            permissions:
+              - "Overall/Read"
+              - "Job/Read"
+        - user:
+            name: "seed-builder"
+            permissions:
+              - "Overall/Read"
+              - "Job/Read"
+              - "Job/Build"

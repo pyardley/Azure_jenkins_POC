@@ -1,6 +1,7 @@
 import hudson.init.InitMilestone
 import hudson.model.Node
 import hudson.model.User
+import hudson.security.HudsonPrivateSecurityRealm
 import hudson.slaves.DumbSlave
 import hudson.slaves.JNLPLauncher
 import hudson.slaves.RetentionStrategy
@@ -13,7 +14,8 @@ def installTokens = {
             throw new IllegalStateException("Missing API token for " + userId)
         }
         plain = plain.trim().toLowerCase()
-        def user = User.get(userId, false)
+        def localRealm = Jenkins.instance.securityRealm instanceof HudsonPrivateSecurityRealm
+        def user = User.getById(userId, !localRealm)
         if (user == null) {
             throw new IllegalStateException("Jenkins user was not created: " + userId)
         }
@@ -32,8 +34,10 @@ def installTokens = {
         user.save()
     }
 
-    ensureToken("mcp-reader", "mcp-reader", System.getenv("MCP_READER_API_TOKEN"))
-    ensureToken("seed-builder", "seed-builder", System.getenv("SEED_API_TOKEN"))
+    def readerId = System.getenv("MCP_READER_USER") ?: "mcp-reader"
+    def seedId = System.getenv("SEED_USER") ?: "seed-builder"
+    ensureToken(readerId, "mcp-reader", System.getenv("MCP_READER_API_TOKEN"))
+    ensureToken(seedId, "seed-builder", System.getenv("SEED_API_TOKEN"))
     println("API tokens are installed for mcp-reader and seed-builder")
 }
 

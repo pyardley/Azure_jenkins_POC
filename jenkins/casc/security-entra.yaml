@@ -1,0 +1,48 @@
+# Entra ID sign-in for Azure. compose.azure.yaml mounts this file as
+# security.yaml. Matches production's securityRealm and azureAdMatrix in
+# hmcts/cnp-flux-config apps/jenkins/jenkins/jenkins.yaml.
+#
+# The plugin matches grants on object ID only. The display name before the
+# brackets is a label. A Jenkins user ID here is the Entra object ID, so
+# MCP_READER_USER and SEED_USER are object IDs, not names.
+# seed-builder is a member of hwf-poc-developers. mcp-reader is in no group
+# and has a direct read-only grant.
+
+jenkins:
+  systemMessage: "Help with Fees pipeline fixture on Azure. Microsoft sign-in at oauth2-proxy, then a separate Jenkins sign-in."
+  securityRealm:
+    azure:
+      clientId: "${ENTRA_CLIENT_ID}"
+      clientSecret: "${ENTRA_CLIENT_SECRET}"
+      tenant: "${ENTRA_TENANT_ID}"
+      cacheDuration: 3600
+      fromRequest: false
+  authorizationStrategy:
+    azureAdMatrix:
+      entries:
+        - user:
+            name: "anonymous"
+            permissions:
+              - "Job/Discover"
+        - group:
+            name: "hwf-poc-admins (${ENTRA_ADMINS_GROUP_ID})"
+            permissions:
+              - "Overall/Administer"
+        - group:
+            name: "hwf-poc-developers (${ENTRA_DEVELOPERS_GROUP_ID})"
+            permissions:
+              - "Overall/Read"
+              - "Job/Read"
+              - "Job/Build"
+              - "Job/Cancel"
+              - "Job/Workspace"
+              - "Run/Update"
+        - user:
+            name: "mcp-reader (${MCP_READER_USER})"
+            permissions:
+              - "Overall/Read"
+              - "Job/Read"
+
+unclassified:
+  location:
+    url: "${JENKINS_PUBLIC_URL}"

@@ -121,11 +121,13 @@ The Postman collection still reads the local controller. Those calls need a user
 | Auth | HTTP basic, user plus API token |
 | Timeout | 120 seconds |
 
+`JOB_PATH` is `/job/HMCTS_d_to_i/job/hwf-publicapp/job/master`, the same shape as production. Postman calls it `jobPath`.
+
 ```text
-GET /job/hwf-publicapp/api/json?tree=builds[number,result]{0,20}
-GET /job/hwf-publicapp/<build>/api/json?tree=number,result,actions[parameters[name,value]]
-GET /job/hwf-publicapp/<build>/testReport/api/json
-GET /job/hwf-publicapp/<build>/consoleText
+GET <JOB_PATH>/api/json?tree=builds[number,result]{0,20}
+GET <JOB_PATH>/<build>/api/json?tree=number,result,actions[parameters[name,value]]
+GET <JOB_PATH>/<build>/testReport/api/json
+GET <JOB_PATH>/<build>/consoleText
 ```
 
 A missing test report is HTTP 404. The job's own summary records that as no failing tests. The console in that summary is the last 300 lines, redacted, in `bundles/build-<number>.txt`.

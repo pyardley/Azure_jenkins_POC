@@ -8,7 +8,7 @@ The host only needs Docker Desktop. The agent image contains Ruby 4.0.9, Node 22
 
 ## What the job runs
 
-One job, `hwf-publicapp`, on a single Ruby agent. The controller has no executors. The stage names match the staff-app master view. Checkout also applies `FAILURE_MODE` on this controller. Build checks the bundle, installs the locked Node dependencies, builds CSS and JS, and boots Rails. Static checks / Container build runs `rspec -t ~smoke` with JUnit at `tmp/test/rspec.xml`, then RuboCop, and does not build an image. A red RSpec run does not start RuboCop. Smoke Test - AKS aat writes a local pod log and a passing smoke result. Functional Test - aat runs Cucumber in the agent, with JUnit under `tmp/test/cucumber-functional` and a local functional pod log.
+One job, `HMCTS_d_to_i/hwf-publicapp/master` (URL `/job/HMCTS_d_to_i/job/hwf-publicapp/job/master/`, the same shape as `build.hmcts.net`), on a single Ruby agent. The controller has no executors. The stage names match the staff-app master view. Checkout also applies `FAILURE_MODE` on this controller. Build checks the bundle, installs the locked Node dependencies, builds CSS and JS, and boots Rails. Static checks / Container build runs `rspec -t ~smoke` with JUnit at `tmp/test/rspec.xml`, then RuboCop, and does not build an image. A red RSpec run does not start RuboCop. Smoke Test - AKS aat writes a local pod log and a passing smoke result. Functional Test - aat runs Cucumber in the agent, with JUnit under `tmp/test/cucumber-functional` and a local functional pod log.
 
 ACR Migration Check, Promote Docker Image, AKS deploy - aat, Uninstall Helm Release - aat, Publish Helm chart, prod build promotion, and Sync Branches with Master are local stand-ins. Each one records success and does not talk to a registry, a cluster, or Helm.
 
@@ -254,8 +254,10 @@ The raw file is `https://raw.githubusercontent.com/pyardley/hwf-build-summaries/
 | User | Can do | Credential |
 | :--- | :--- | :--- |
 | `admin` | Administer the controller, including the UI | `JENKINS_ADMIN_PASSWORD` |
-| `seed-builder` | Read and build `hwf-publicapp` only | `SEED_API_TOKEN`, used by the seed container |
-| `mcp-reader` | Read `hwf-publicapp` only | `MCP_READER_USER` and `MCP_READER_API_TOKEN`, used by Postman and the reader check. The MCP does not use them |
+| `seed-builder` | Read and build jobs. No configure, script console, or credentials | `SEED_API_TOKEN`, used by the seed container |
+| `mcp-reader` | Read jobs only | `MCP_READER_USER` and `MCP_READER_API_TOKEN`, used by Postman and the reader check. The MCP does not use them |
+
+The grants are in `jenkins/casc/security-local.yaml`. `jenkins/casc/common.yaml` holds the credential and the jobs, with no grants of their own. `jenkins/casc/security-entra.yaml` is the Azure version: Entra ID sign-in and `azureAdMatrix` grants by group object ID, as production has. With Entra, a Jenkins user ID is the user's Entra object ID, so `SEED_USER` and `MCP_READER_USER` are object IDs there.
 
 The API tokens must be `11` plus 32 hex characters. `jenkins/generate_env.py` creates them. `.env` is gitignored. The MCP container does not receive either token.
 
@@ -278,7 +280,8 @@ docker compose run --rm --entrypoint python mcp /app/check_acceptance.py
 ## When a change does not show up
 
 - Edits to `pipeline/` are picked up by the next build. The agent mounts that directory.
-- Edits to `Jenkinsfile` or `jenkins/casc.yaml` are read when the controller starts. Restart it after changing them.
+- Edits to `Jenkinsfile` or `jenkins/casc/` are read when the controller starts. Restart it after changing them.
+- A job removed from `common.yaml` stays in `jenkins_home` until someone deletes it in the UI.
 - The public app tree is baked into the agent image at `HWF_REF`. Changing that commit means rebuilding the agent image.
 - Passwords and API tokens follow `.env` each time the controller starts. A changed API token replaces the old one. Run `docker compose up -d jenkins` after editing them.
 - The agent secret is created once. To start again from nothing, delete the volumes:

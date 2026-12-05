@@ -25,8 +25,8 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/job/{{job}}/api/json?tree=builds[number,result,timestamp,actions[parameters[name,value]]]{0,{{limit}}}",
-        "description": "GET /job/{{job}}/api/json. limit defaults to 10 and the MCP caps it at 20. The response is newest first. FAILURE_MODE is inside actions[].parameters[]."
+        "url": "{{baseUrl}}{{jobPath}}/api/json?tree=builds[number,result,timestamp,actions[parameters[name,value]]]{0,{{limit}}}",
+        "description": "GET {{jobPath}}/api/json. limit defaults to 10 and the MCP caps it at 20. The response is newest first. FAILURE_MODE is inside actions[].parameters[]."
       },
       "event": [
         {
@@ -51,8 +51,8 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/job/{{job}}/{{buildNumber}}/api/json?tree=number,result,duration,timestamp,building,actions[parameters[name,value]],changeSets[items[msg,commitId]],culprits[fullName]",
-        "description": "GET /job/{{job}}/{{buildNumber}}/api/json. An empty changeSets list is a real answer for these seeded builds. HWF_REF and FAILURE_MODE are build parameters."
+        "url": "{{baseUrl}}{{jobPath}}/{{buildNumber}}/api/json?tree=number,result,duration,timestamp,building,actions[parameters[name,value]],changeSets[items[msg,commitId]],culprits[fullName]",
+        "description": "GET {{jobPath}}/{{buildNumber}}/api/json. An empty changeSets list is a real answer for these seeded builds. HWF_REF and FAILURE_MODE are build parameters."
       },
       "event": [
         {
@@ -77,8 +77,8 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/job/{{job}}/{{buildNumber}}/testReport/api/json",
-        "description": "GET /job/{{job}}/{{buildNumber}}/testReport/api/json. HTTP 200 includes passCount, failCount, skipCount, and suites[].cases[]. HTTP 404 means Jenkins published no test report. The MCP turns that 404 into failed_cases: none. Jenkins puts the short failure in errorDetails and the expectation after Message: in errorStackTrace."
+        "url": "{{baseUrl}}{{jobPath}}/{{buildNumber}}/testReport/api/json",
+        "description": "GET {{jobPath}}/{{buildNumber}}/testReport/api/json. HTTP 200 includes passCount, failCount, skipCount, and suites[].cases[]. HTTP 404 means Jenkins published no test report. The MCP turns that 404 into failed_cases: none. Jenkins puts the short failure in errorDetails and the expectation after Message: in errorStackTrace."
       },
       "event": [
         {
@@ -106,8 +106,8 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/job/{{job}}/{{buildNumber}}/consoleText",
-        "description": "GET /job/{{job}}/{{buildNumber}}/consoleText. Jenkins returns the whole log as text. The MCP keeps the last 8 MB, strips ANSI and hidden spans, then returns the last lines (default 200, cap 500). The stage footer and runtime_flags are at the end of the log."
+        "url": "{{baseUrl}}{{jobPath}}/{{buildNumber}}/consoleText",
+        "description": "GET {{jobPath}}/{{buildNumber}}/consoleText. Jenkins returns the whole log as text. The MCP keeps the last 8 MB, strips ANSI and hidden spans, then returns the last lines (default 200, cap 500). The stage footer and runtime_flags are at the end of the log."
       },
       "event": [
         {

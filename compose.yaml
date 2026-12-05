@@ -2,7 +2,7 @@
 # `docker compose up` starts the controller and the Ruby agent.
 # seed, app, and mcp are profile services.
 
-name: jenkins-hwf-poc
+name: azure-jenkins-poc
 
 services:
   jenkins:
@@ -14,16 +14,19 @@ services:
     volumes:
       - jenkins_home:/var/jenkins_home
       - agent_secret:/var/jenkins_agent_secret
-      - ./jenkins/casc.yaml:/var/jenkins_casc/casc.yaml:ro
+      - ./jenkins/casc/common.yaml:/var/jenkins_casc/common.yaml:ro
+      - ./jenkins/casc/security-local.yaml:/var/jenkins_casc/security.yaml:ro
       - ./pipeline:/workspace/pipeline:ro
     environment:
-      CASC_JENKINS_CONFIG: /var/jenkins_casc/casc.yaml
+      CASC_JENKINS_CONFIG: /var/jenkins_casc
       JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Xmx1024m"
       JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?run python jenkins/generate_env.py}
       MCP_READER_PASSWORD: ${MCP_READER_PASSWORD:?run python jenkins/generate_env.py}
       SEED_BUILDER_PASSWORD: ${SEED_BUILDER_PASSWORD:?run python jenkins/generate_env.py}
       MCP_READER_API_TOKEN: ${MCP_READER_API_TOKEN:?run python jenkins/generate_env.py}
       SEED_API_TOKEN: ${SEED_API_TOKEN:?run python jenkins/generate_env.py}
+      MCP_READER_USER: ${MCP_READER_USER:-mcp-reader}
+      SEED_USER: ${SEED_USER:-seed-builder}
       BUNDLE_GITHUB_TOKEN: ${BUNDLE_GITHUB_TOKEN:-}
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8080/login"]
@@ -36,7 +39,7 @@ services:
     build:
       context: ./agent
       dockerfile: Dockerfile
-    image: jenkins-hwf-poc-agent
+    image: azure-jenkins-poc-agent
     shm_size: "1gb"
     depends_on:
       jenkins:
@@ -53,7 +56,7 @@ services:
 
   app:
     profiles: ["manual"]
-    image: jenkins-hwf-poc-agent
+    image: azure-jenkins-poc-agent
     shm_size: "1gb"
     entrypoint: ["bash", "/workspace/pipeline/scripts/run_local.sh"]
     environment:
@@ -69,7 +72,8 @@ services:
         condition: service_healthy
     environment:
       JENKINS_URL: http://jenkins:8080
-      SEED_USER: seed-builder
+      JOB_PATH: ${JOB_PATH:-/job/HMCTS_d_to_i/job/hwf-publicapp/job/master}
+      SEED_USER: ${SEED_USER:-seed-builder}
       SEED_API_TOKEN: ${SEED_API_TOKEN:?set SEED_API_TOKEN in .env}
       SEED_MODES: ${SEED_MODES:-}
     volumes:
