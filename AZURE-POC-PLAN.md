@@ -14,8 +14,8 @@ Relative file links in this plan point into the existing repository at `C:\Users
 - [x] Add the azure-blob backend to `publish_bundle.py` (standard library, IMDS token, blob metadata) and update `bundle-target.env` and the Jenkinsfile post step
 - [x] Add `mcp-server/blob_client.py`, choose the client in `server.py`, add `azure-identity`, and write `test_blob_paths.py`
 - [x] Run the six phase 1 acceptance checks, including the whoAmI anonymous test and the shared key refusal
-- [ ] Phase 2: staff app agent image, Postgres service, per-app `ci.sh`, staff failure modes including `port_in_use`, job `HMCTS_d_to_i/hwf-staffapp/master`
-- [x] Update `README.md`, `LOG-ACCESS-OPTIONS.md`, and `SECURITY-AUDIT.md` (phase 1; phase 2 adds the staff app)
+- [x] Phase 2: staff app agent image, Postgres service, per-app `ci.sh`, staff failure modes including `port_in_use`, job `HMCTS_d_to_i/hwf-staffapp/master`
+- [x] Update `README.md`, `LOG-ACCESS-OPTIONS.md`, and `SECURITY-AUDIT.md` (phase 1, then the staff app in phase 2)
 
 ## Goal
 
@@ -197,6 +197,27 @@ Fixed on the way:
   - `port_in_use`, a Puma `EADDRINUSE` on `127.0.0.1:3000`. This repeats the real PR-2733 failure, where 12 scenarios failed at one setup step.
 - **Job and outputs:** create the job `HMCTS_d_to_i/hwf-staffapp/master` and the blob directory `HwF/staffapp`, plus new eval entries in [eval/answer-key.md](eval/answer-key.md) and [eval/questions.md](eval/questions.md).
 - **Acceptance:** a green run has the same stage list as build 39 and a functional suite of about 263 scenarios, and each failure mode is diagnosed through the four tools.
+
+### Results, 5 December 2026
+
+Run locally first, then on the Azure VM (`HwF/staffapp` builds 1 to 6), with the same results in both places:
+
+| FAILURE_MODE | Build | Result | What the four tools returned |
+| :--- | :--- | :--- | :--- |
+| `none` | 1 | SUCCESS | All twelve stages. 6,048 RSpec examples, 81 Jest tests, 263 scenarios. |
+| `rspec_failure` | 2 | FAILURE | Static checks. Nine failed cases: seven in `savings_pass_fail_service_spec`, two in `rst_975_spec`. |
+| `cucumber_failure` | 3 | FAILURE | Functional. One case, `Change user details.Role permission for admin`. |
+| `compile_error` | 4 | FAILURE | Build. `failed_cases: none`, and the tail shows `savings_pass_fail_service.rb:41: syntax errors found`. |
+| `missing_config` | 5 | FAILURE | Build. The tail shows `config/settings.yml is absent`, and the decoy credential and password come back as `[REDACTED]`. |
+| `port_in_use` | 6 | FAILURE | Functional. Twelve cases, all `EADDRINUSE` on `127.0.0.1:3000`, including `User profile is saved`. The runtime flags show `SMOKE_KEEP_SERVER=1`. |
+
+On the VM a green run takes about 6 minutes, against 13 on the laptop. The tools were called through the MCP server code with the cached blob sign-in. The chat answers for the eval scorecard are still to be recorded.
+
+Fixed on the way:
+
+- Apparition launches Chromium without `--no-sandbox`. Chromium exits in the container, and Apparition then waits forever, so one RSpec process hung for over 25 minutes. `pipeline/overlay/zz_ci_apparition.rb` re-registers the driver.
+- The Jenkinsfile sets the public app's `GOVUK_NOTIFY_API_KEY`. dotenv does not override variables that are already set, so the staff stages unset it, and the staff app's `.env.test` value applies.
+- `rake test` merges the per-process RSpec JUnit files into `rspec.xml` and leaves the originals. The summary writer reads every XML file, so the originals are deleted to avoid counting each example twice.
 
 ## Out of scope (possible later steps)
 

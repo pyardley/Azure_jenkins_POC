@@ -278,6 +278,14 @@ The fixture builds a pinned commit, so this is a design gap for live use rather 
 
 **Fix.** Keep the proxy and Caddy images pinned and refresh them. Restricting the security group to known addresses would help, but it breaks the point of testing the public sign-in path.
 
+### 21. The staff app agent shares the agent-secret volume and a fixed database password (Low)
+
+**Evidence.** Phase 2 adds the `hwf-staffapp` agent and a `postgres` service. Both agents mount `agent_secret` read-only, so each one can read the other's connection secret. Postgres uses the password `postgres`, the same one the HMCTS staff app pipeline uses for its throwaway database. It publishes no port and keeps its data on a tmpfs. The staff agent gets the same IMDS access as the public agent (finding 17), and its summaries go to `HwF/staffapp` in the same container.
+
+**Risk.** A build step on one agent could connect to Jenkins as the other agent. Both agents run the same pinned trees with the same rights, so this gains nothing that finding 17 does not already allow. The database holds only test fixtures.
+
+**Fix.** Accept for the proof of concept. For live use, give each agent its own secret volume, or use Kubernetes agents, which also close finding 17.
+
 ## What is left
 
 The code changes are listed under Remediation near the top. What remains is in order:
