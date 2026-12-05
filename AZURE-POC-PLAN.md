@@ -84,7 +84,7 @@ Use Terraform in a new `infra/terraform/` folder. HMCTS uses Terraform, and the 
 - **`azuread` resources:**
   - One app registration, `hwf-jenkins-poc`, with redirect URIs for both `oauth2-proxy` (`/oauth2/callback`) and Jenkins (`/securityRealm/finishLogin`). Production signs users in at both layers with one app registration (`jenkins-app-proxy-app-id`), so this does too.
   - The `groups` claim, and the `GroupMember.Read.All` and `User.ReadBasic.All` application permissions with admin consent. `User.ReadBasic.All` is needed because an API-token request makes the plugin look the user up in Graph by object ID. Delegated `openid`, `profile`, and `email`; remove `offline_access` and `User.Read`, which the plugin README says cause a consent prompt on every sign-in.
-  - Groups `hwf-poc-admins`, `hwf-poc-developers`, and `hwf-poc-summary-readers`.
+  - Groups `hwf-poc-users`, `hwf-poc-admins`, `hwf-poc-developers`, and `hwf-poc-summary-readers`. `hwf-poc-users` is the layer 1 group: oauth2-proxy admits its members, as the application proxy admits the tenant in production. Jenkins then decides what each one can do. Its members are the deployer, `seed-builder`, and `mcp-reader`.
 - **Role assignments:**
   - The VM identity gets Storage Blob Data Contributor, scoped to the container.
   - `hwf-poc-summary-readers` gets Storage Blob Data Reader, scoped to the container.
@@ -93,12 +93,21 @@ Use Terraform in a new `infra/terraform/` folder. HMCTS uses Terraform, and the 
 
 Add `infra/cloud-init.yaml`. It installs Docker, clones the repository, fetches the secrets from Key Vault into `.env` using an IMDS token, and runs `docker compose -f compose.yaml -f compose.azure.yaml up -d`.
 
+**Status, 5 December 2026.** Written, validated, and planned against the personal subscription (45 resources), not yet applied. Decisions taken while writing it:
+
+- `use_spot = false`. The free trial allows 3 Spot vCPUs and 4 regular vCPUs in UK South, so a D4s v5 fits only as on-demand.
+- Prefix `hwfpocpy`: `hwfpocpy.uksouth.cloudapp.azure.com`, storage account `hwfpocpysa`, Key Vault `hwfpocpy-kv`.
+- Terraform also creates the `seed-builder` and `mcp-reader` users and generates every secret: the client secret, the cookie secret, the break-glass admin password, the test users' passwords, and both Jenkins API tokens. All of them go to Key Vault, and all of them are in the local state file, which is gitignored.
+- The person who runs Terraform is put in all four groups.
+- A systemd unit, not cloud-init alone, fetches the secrets and starts Compose, so the stack comes back after the daily auto-shutdown. The `.env` it writes also carries `PUBLIC_FQDN`, `OAUTH2_PROXY_COOKIE_SECRET`, `BUNDLE_BLOB_ACCOUNT`, and `BUNDLE_BLOB_CONTAINER` for the later tasks.
+- Apply after `compose.azure.yaml` exists. Until then the unit fails on the VM, and the VM costs about $0.22 an hour while it runs.
+
 ### 2. Compose and the two sign-in layers
 
 - **New `compose.azure.yaml`:**
   - Adds `caddy` (ports 80 and 443) and `oauth2-proxy`.
   - Removes the controller's `127.0.0.1:8081` port mapping, so the only way in is through Caddy and `oauth2-proxy`.
-  - `oauth2-proxy` uses `--provider=entra-id`, `--allowed-group=<developers group id>`, and `--pass-authorization-header=false`, so Jenkins gets no identity from it.
+  - `oauth2-proxy` uses `--provider=entra-id`, `--allowed-group=<users group id>` (`ENTRA_USERS_GROUP_ID` in `.env`), and `--pass-authorization-header=false`, so Jenkins gets no identity from it.
   - The agent and seed containers still reach `http://jenkins:8080` on the internal network. That mirrors production agents inside the cluster.
 - **New `deploy/Caddyfile`:** a reverse proxy to `oauth2-proxy`.
 
@@ -119,7 +128,7 @@ Add `infra/cloud-init.yaml`. It installs Docker, clones the repository, fetches 
 - **Scripts:** add a `JOB_PATH` variable to [jenkins/seed.sh](jenkins/seed.sh), [jenkins/check-reader.sh](jenkins/check-reader.sh), and the Postman environment, in place of the hard-coded `/job/hwf-publicapp`.
 - **API users:** `seed-builder` and `mcp-reader` become Entra test users in the personal tenant. Their Jenkins API tokens still work, because API tokens do not depend on the security realm.
   - The plugin uses the Entra object ID as the Jenkins user ID, so `SEED_USER` and `MCP_READER_USER` are object IDs on Azure. `init.groovy` creates those user records and installs the tokens.
-  - `seed-builder` goes in `hwf-poc-developers`. `mcp-reader` is in no group. `security-entra.yaml` grants its object ID `Overall/Read` and `Job/Read` only, so `check-reader.sh` still sees a 403 on build.
+  - `seed-builder` goes in `hwf-poc-users` and `hwf-poc-developers`. `mcp-reader` goes in `hwf-poc-users` only, so it passes oauth2-proxy but has no Jenkins group grant. `security-entra.yaml` grants its object ID `Overall/Read` and `Job/Read` only, so `check-reader.sh` still sees a 403 on build.
   - Terraform outputs and Key Vault must supply `JENKINS_PUBLIC_URL`, `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_CLIENT_SECRET`, `ENTRA_ADMINS_GROUP_ID`, `ENTRA_DEVELOPERS_GROUP_ID`, `MCP_READER_USER`, and `SEED_USER`.
 - **Done, 4 December 2026.** Locally, the reader check passed at the new path and a seeded `compile_error` build failed as expected. With `security-entra.yaml` and dummy tenant values, the controller started, `/whoAmI/api/json` reported `anonymous`, sign-in redirected to `login.microsoftonline.com` with `/securityRealm/finishLogin`, and the saved matrix held the group grants by object ID.
 
@@ -152,7 +161,7 @@ Add `infra/cloud-init.yaml`. It installs Docker, clones the repository, fetches 
 
 1. An anonymous `curl https://<fqdn>/api/json` returns 302 to `login.microsoftonline.com` (layer 1).
 2. After the Microsoft sign-in, `/whoAmI/api/json` reports `anonymous` (layer 2 is separate, as in production).
-3. After the Jenkins sign-in, a developer-group user can build, and a user outside the group cannot.
+3. After the Jenkins sign-in, `seed-builder` (in `hwf-poc-developers`) can build. `mcp-reader` passes oauth2-proxy through `hwf-poc-users`, signs in to Jenkins, and is refused a build.
 4. A seeded build writes `HwF/publicapp/build-<n>.txt` with metadata. `az storage blob list --auth-mode key` is refused because shared key access is off.
 5. The MCP lists and reads builds for a member of `hwf-poc-summary-readers`. A non-member gets 403.
 6. The lifecycle rule is present, and the budget alert is set.

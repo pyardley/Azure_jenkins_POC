@@ -5,8 +5,9 @@
 # The plugin matches grants on object ID only. The display name before the
 # brackets is a label. A Jenkins user ID here is the Entra object ID, so
 # MCP_READER_USER and SEED_USER are object IDs, not names.
-# seed-builder is a member of hwf-poc-developers. mcp-reader is in no group
-# and has a direct read-only grant.
+# oauth2-proxy admits hwf-poc-users. seed-builder is also in
+# hwf-poc-developers. mcp-reader is in hwf-poc-users only and has a direct
+# read-only grant here.
 
 jenkins:
   systemMessage: "Help with Fees pipeline fixture on Azure. Microsoft sign-in at oauth2-proxy, then a separate Jenkins sign-in."

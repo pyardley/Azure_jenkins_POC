@@ -1,0 +1,113 @@
+#cloud-config
+# Rendered by Terraform templatefile(). Holds no secrets: hwf-env.sh reads them
+# from Key Vault with the VM's managed identity at every boot.
+# In this file, $${ is a literal dollar-brace for the shell.
+
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - git
+  - jq
+  - docker.io
+  - docker-compose-v2
+  - docker-buildx
+
+write_files:
+  - path: /etc/docker/daemon.json
+    permissions: "0644"
+    content: |
+      {
+        "log-driver": "json-file",
+        "log-opts": { "max-size": "20m", "max-file": "3" }
+      }
+
+  - path: /usr/local/sbin/hwf-env.sh
+    permissions: "0700"
+    content: |
+      #!/bin/bash
+      # Writes /opt/hwf-poc/.env from Key Vault. Retries for ten minutes,
+      # because the VM can boot before its Key Vault role takes effect.
+      set -euo pipefail
+
+      vault="${key_vault_name}"
+      imds="http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https%3A%2F%2Fvault.azure.net"
+      api="api-version=7.4"
+
+      token=""
+      for attempt in $(seq 1 60); do
+        if token="$(curl -fsS -H Metadata:true "$imds" | jq -er .access_token)" \
+          && curl -fsS -o /dev/null -H "Authorization: Bearer $token" "https://$vault.vault.azure.net/secrets/jenkins-admin-password?$api"; then
+          break
+        fi
+        token=""
+        echo "Key Vault not readable yet (attempt $attempt)" >&2
+        sleep 10
+      done
+      if [ -z "$token" ]; then
+        echo "Could not read Key Vault $vault with the managed identity." >&2
+        exit 1
+      fi
+
+      secret() {
+        curl -fsS -H "Authorization: Bearer $token" "https://$vault.vault.azure.net/secrets/$1?$api" | jq -er .value
+      }
+
+      admin_password="$(secret jenkins-admin-password)"
+      seed_password="$(secret seed-builder-password)"
+      reader_password="$(secret mcp-reader-password)"
+      seed_token="$(secret seed-api-token)"
+      reader_token="$(secret mcp-reader-api-token)"
+      client_secret="$(secret entra-client-secret)"
+      cookie_secret="$(secret oauth2-proxy-cookie-secret)"
+
+      umask 077
+      cat > /opt/hwf-poc/.env.new <<EOF
+      JENKINS_ADMIN_PASSWORD='$admin_password'
+      SEED_BUILDER_PASSWORD='$seed_password'
+      MCP_READER_PASSWORD='$reader_password'
+      SEED_API_TOKEN='$seed_token'
+      MCP_READER_API_TOKEN='$reader_token'
+      SEED_USER='${seed_user_oid}'
+      MCP_READER_USER='${mcp_reader_oid}'
+      JENKINS_PUBLIC_URL='${public_url}/'
+      PUBLIC_FQDN='${public_fqdn}'
+      ENTRA_TENANT_ID='${tenant_id}'
+      ENTRA_CLIENT_ID='${client_id}'
+      ENTRA_CLIENT_SECRET='$client_secret'
+      ENTRA_USERS_GROUP_ID='${users_group_id}'
+      ENTRA_ADMINS_GROUP_ID='${admins_group_id}'
+      ENTRA_DEVELOPERS_GROUP_ID='${developers_group_id}'
+      OAUTH2_PROXY_COOKIE_SECRET='$cookie_secret'
+      BUNDLE_BLOB_ACCOUNT='${storage_account_name}'
+      BUNDLE_BLOB_CONTAINER='${storage_container}'
+      EOF
+      mv /opt/hwf-poc/.env.new /opt/hwf-poc/.env
+      echo "Wrote /opt/hwf-poc/.env from Key Vault $vault."
+
+  - path: /etc/systemd/system/hwf-poc.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=HwF Jenkins POC (Docker Compose)
+      Requires=docker.service
+      After=docker.service network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      WorkingDirectory=/opt/hwf-poc
+      ExecStartPre=/usr/local/sbin/hwf-env.sh
+      ExecStart=/usr/bin/docker compose -f compose.yaml -f compose.azure.yaml up -d --build
+      ExecStop=/usr/bin/docker compose -f compose.yaml -f compose.azure.yaml stop
+      TimeoutStartSec=infinity
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - [systemctl, restart, docker]
+  - [git, clone, --branch, "${repo_ref}", "${repo_url}", /opt/hwf-poc]
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, --no-block, hwf-poc.service]

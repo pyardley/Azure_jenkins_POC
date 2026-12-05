@@ -6,3 +6,9 @@ eval/seeded-builds.txt
 agent-secret/
 pipeline/github-app/private-key.pem
 pipeline/github-app/app.env
+# Terraform state holds the generated secrets in plain text.
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/*.tfplan
+infra/terraform/terraform.tfvars
