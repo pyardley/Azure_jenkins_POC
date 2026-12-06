@@ -79,11 +79,17 @@ In the Azure portal:
 4. Open `HwF/staffapp` (or `HwF/publicapp`) and select `build-<number>.txt`.
 5. **Edit** shows the text. **Overview** shows the blob metadata: `result`, `failure_mode`, and the build number. The MCP builds its build list from that metadata.
 
-From the command line instead:
+From the command line, list both directories. `HwF/publicapp` and `HwF/staffapp` are the two folders in the container. The result and failure mode come from the blob metadata:
 
 ```text
-az storage blob list --account-name hwfpocpysa -c build-summaries --prefix HwF/staffapp/ --auth-mode login --query "[].name" -o tsv
-az storage blob download --account-name hwfpocpysa -c build-summaries -n HwF/staffapp/build-6.txt --auth-mode login -f build-6.txt
+az storage blob list --account-name hwfpocpysa -c build-summaries --prefix HwF/ --auth-mode login --query "[].{name:name, result:metadata.result, mode:metadata.failure_mode}" -o table
+```
+
+Print the text of one summary. The download command writes the file and would otherwise print blob properties as JSON. `-o none` hides that. `Get-Content` prints the summary. Change the blob name to show a different build:
+
+```text
+az storage blob download --account-name hwfpocpysa -c build-summaries -n HwF/staffapp/build-6.txt --auth-mode login --file "$env:TEMP\build-6.txt" --only-show-errors -o none
+Get-Content "$env:TEMP\build-6.txt"
 ```
 
 To show that access follows the person, run `blob_login.py` as `mcp-reader`, who is not in `hwf-poc-summary-readers`. The listing fails with HTTP 403. Sign in as yourself again afterwards.
