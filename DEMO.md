@@ -93,7 +93,7 @@ To show that access follows the person, run `blob_login.py` as `mcp-reader`, who
 In a new Cursor chat in this project, ask about the build, naming the app:
 
 ```text
-Use the jenkins-from-tools skill. Did hwf-staffapp build 6 succeed? If not, what failed, what should I change to make it pass, and which commit or parameter is involved?
+Use the azure-hwf-from-tools skill. Did hwf-staffapp build 6 succeed? If not, what failed, what should I change to make it pass, and which commit or parameter is involved?
 ```
 
 Expand the tool calls to show the four separate tools: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. The `source` line in `get_build` is the blob URL from step 4. Jenkins is not called.
@@ -108,12 +108,12 @@ Good follow-ups:
 
 ## Reload the MCP
 
-`.cursor/mcp.json` defines two servers that run the same container: `jenkins` reads `HwF/publicapp`, and `jenkins-staffapp` reads `HwF/staffapp`.
+`.cursor/mcp.json` defines two servers that run the same container: `azure-hwf` reads `HwF/publicapp`, and `azure-hwf-staffapp` reads `HwF/staffapp`.
 
 In Cursor:
 
 1. Open **Cursor Settings** (`Ctrl+Shift+J`), then **Tools & MCP**.
-2. Find `jenkins` and `jenkins-staffapp`. Turn each one off and on again, or use its refresh button. Each should show four tools with a green status.
+2. Find `azure-hwf` and `azure-hwf-staffapp`. Turn each one off and on again, or use its refresh button. Each should show four tools with a green status. Disable any leftover `jenkins` or `jenkins-staffapp` entry from this project. `Jenkins_HwF_POC` still uses a server named `jenkins`.
 3. If a server is missing or red, run **Developer: Reload Window** from the command palette (`Ctrl+Shift+P`). Check that Docker Desktop is running, because each server is `docker compose run --rm -T mcp`.
 4. After editing `mcp-server/`, run `docker compose build mcp` first, then reload. `server.py` and the client files are mounted, so code edits need only the reload. `requirements.txt` changes need the build.
 

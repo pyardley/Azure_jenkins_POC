@@ -8,7 +8,7 @@ The same stack also runs on an Azure VM behind Microsoft Entra ID, with the two 
 
 The host only needs Docker Desktop. The public app agent image contains Ruby 4.0.9, Node 22, Chromium, and commit `b1d15f83c0a9b08b1ef8d190b99a02ce600838e5` (`Keys tidy up`). The staff app has its own agent and Postgres. See [Staff app](#staff-app).
 
-To run a demo, see [DEMO.md](DEMO.md). Open work is in [TODO.md](TODO.md).
+To run a demo, see [DEMO.md](DEMO.md). Claude Code on the MacBook, reading this Azure instance beside `Jenkins_HwF_POC`, is in [MACBOOK.md](MACBOOK.md). Open work is in [TODO.md](TODO.md).
 
 ## Contents
 
@@ -20,14 +20,6 @@ To run a demo, see [DEMO.md](DEMO.md). Open work is in [TODO.md](TODO.md).
 - [Staff app](#staff-app)
 - [Connect chat](#connect-chat)
 - [Use Claude Code on a Mac](#use-claude-code-on-a-mac)
-  - [1. Install Docker Desktop](#1-install-docker-desktop)
-  - [2. Install Claude Code](#2-install-claude-code)
-  - [3. Copy the project onto the Mac](#3-copy-the-project-onto-the-mac)
-  - [4. Start Jenkins](#4-start-jenkins)
-  - [5. Seed the builds](#5-seed-the-builds)
-  - [6. Start Claude Code in this directory](#6-start-claude-code-in-this-directory)
-  - [7. Ask with the skill](#7-ask-with-the-skill)
-  - [If the skill cannot see the builds](#if-the-skill-cannot-see-the-builds)
 - [Failure bundles on GitHub](#failure-bundles-on-github)
 - [Azure](#azure)
 - [Production Jenkins](#production-jenkins)
@@ -132,7 +124,7 @@ docker compose run --rm -e JOB_PATH=/job/HMCTS_d_to_i/job/hwf-staffapp/job/maste
 | `missing_config` | `config/settings.yml` is missing. The log contains the same decoy as the public app. |
 | `port_in_use` | `SMOKE_KEEP_SERVER=1` leaves the smoke stage's server on port 3000. The 12 `@javascript` scenarios fail with `EADDRINUSE`, as on PR 2733. |
 
-Summaries go to `HwF/staffapp`. The `jenkins-staffapp` entry in `.cursor/mcp.json` and `.mcp.json` is the same server with that directory. Two entries stay. Each job numbers its builds from 1, so one server would mix public-app build 2 with staff-app build 2.
+Summaries go to `HwF/staffapp`. The `azure-hwf-staffapp` entry in `.cursor/mcp.json` and `.mcp.json` is the same server with that directory. Two entries stay. Each job numbers its builds from 1, so one server would mix public-app build 2 with staff-app build 2. The names are not `jenkins` or `jenkins-from-tools`, which `Jenkins_HwF_POC` already uses.
 
 ## Connect chat
 
@@ -150,9 +142,9 @@ Open this repo in Cursor so Compose runs from the project directory. The MCP con
 docker compose --profile manual run --rm --entrypoint python mcp /app/blob_login.py
 ```
 
-That prints a device code for `https://login.microsoft.com/device`. The sign-in uses the `hwf-summaries-mcp` app, which can ask for Azure Storage only, and is cached in the `mcp_auth` volume. Delete that volume to sign out. Set `BUNDLE_STORE=github` in `.env` to read the GitHub repository instead. The Cursor skill is `.cursor/skills/jenkins-from-tools/SKILL.md`.
+That prints a device code for `https://login.microsoft.com/device`. The sign-in uses the `hwf-summaries-mcp` app, which can ask for Azure Storage only, and is cached in the `mcp_auth` volume. Delete that volume to sign out. Set `BUNDLE_STORE=github` in `.env` to read the GitHub repository instead. The Cursor skill is `.cursor/skills/azure-hwf-from-tools/SKILL.md`.
 
-Claude Code uses the same server command from `.mcp.json` and the same diagnosis from `.claude/skills/jenkins-from-tools/SKILL.md`. Copy the gitignored `pipeline/github-app/` directory onto the Mac beside this project, then run `docker compose build mcp` there. The Mac steps are in the next section.
+Claude Code uses the same servers from `.mcp.json` and the same diagnosis from `.claude/skills/azure-hwf-from-tools/SKILL.md`. The Mac steps are in [MACBOOK.md](MACBOOK.md).
 
 The server exposes four tools: `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. Each one reads the files named by `pipeline/bundle-target.env`: `build-<n>.txt`, and an index built from blob metadata or the GitHub `README.md`. Every string is redacted before it reaches the model. Any other path is refused. A feature-test console is longer than the published 300-line tail, which is why the failing scenario has to come from the test report.
 
@@ -164,144 +156,7 @@ There is no tool that starts a build. A person starts builds with `docker compos
 
 ## Use Claude Code on a Mac
 
-The pipeline and the four tools are the same. On the Mac, Claude Code loads `.mcp.json` and `.claude/skills/jenkins-from-tools/SKILL.md` when you start it in this directory. The Cursor files stay in `.cursor/` and are not used by Claude Code.
-
-You need a Claude subscription (Pro, Max, Team, or Enterprise, or a Claude Console account), Docker Desktop, and this project on the Mac. macOS 13 or newer.
-
-### 1. Install Docker Desktop
-
-1. Download Docker Desktop for Mac from [https://www.docker.com/products/docker-desktop/](https://www.docker.com/products/docker-desktop/). Pick the Apple silicon build on an M-series Mac, or the Intel build otherwise.
-2. Open Docker Desktop and wait until it reports that the engine is running.
-3. In Terminal, confirm the client can see the engine:
-
-```bash
-docker version
-```
-
-Give Docker Desktop at least 4 GB of memory. The controller and the Ruby agent run together, and the first image build is large. Settings → Resources → Memory.
-
-### 2. Install Claude Code
-
-In Terminal:
-
-```bash
-curl -fsSL https://claude.ai/install.sh | bash
-```
-
-Open a new terminal window and check the install:
-
-```bash
-claude --version
-```
-
-A working install prints a version and `(Claude Code)`. If the shell says `claude: command not found`, the installer directory is not on `PATH` yet. For zsh:
-
-```bash
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
-source ~/.zshrc
-claude --version
-```
-
-Homebrew is the other install. It does not update itself:
-
-```bash
-brew install --cask claude-code
-```
-
-The Claude desktop app can run Claude Code without typing `claude`. Download it from [https://claude.com/download](https://claude.com/download). The rest of these steps still apply: the app has to open this project folder, and you still approve the Jenkins server.
-
-### 3. Copy the project onto the Mac
-
-Copy this folder to the Mac, or clone it if it is in git. In Terminal, move into the project root. That directory contains `compose.yaml`, `.mcp.json`, and `.claude/skills/jenkins-from-tools/SKILL.md`.
-
-```bash
-cd /path/to/Jenkins_HwF_POC
-cp .env.example .env
-python3 jenkins/generate_env.py
-```
-
-`.env` stays on the Mac. Do not commit it. `generate_env.py` fills the local passwords and API tokens with random values.
-
-### 4. Start Jenkins
-
-From the project root, with Docker Desktop running:
-
-```bash
-docker compose up
-```
-
-The first run builds the agent image. That clones the pinned public app, installs gems, and builds the assets, so it takes a while. Leave that terminal open. Jenkins listens on [http://127.0.0.1:8081](http://127.0.0.1:8081). Sign in as `admin`. The password is `JENKINS_ADMIN_PASSWORD` in `.env`.
-
-If Docker Hub resets while pulling `ruby:4.0.9-bookworm`:
-
-```bash
-docker pull mirror.gcr.io/library/ruby:4.0.9-bookworm
-docker tag mirror.gcr.io/library/ruby:4.0.9-bookworm ruby:4.0.9-bookworm
-docker compose up
-```
-
-In a second terminal, from the same directory, wait until the controller is healthy:
-
-```bash
-docker compose ps
-```
-
-The `jenkins` service should be healthy and the `agent` service up before you seed.
-
-### 5. Seed the builds
-
-```bash
-docker compose run --rm seed
-```
-
-This queues one build per failure mode and writes `eval/seeded-builds.txt`. A full seed runs the feature suite three times. Open that file yourself for the build numbers. Leave `eval/answer-key.md` unread in the Claude session. Scoring is the comparison you do afterwards.
-
-### 6. Start Claude Code in this directory
-
-```bash
-cd /path/to/Jenkins_HwF_POC
-claude
-```
-
-Claude Code asks you to trust this folder. Accept that. It then asks you to approve the project MCP server named `jenkins` from `.mcp.json`. Approve it. That server runs:
-
-```bash
-docker compose run --rm -T mcp
-```
-
-The command only works when Claude's current directory is this project, because that is where `compose.yaml` is. Jenkins must already be up. The MCP container waits until the controller is healthy.
-
-Check the server inside the session:
-
-```text
-/mcp
-```
-
-`jenkins` should be connected. From another terminal, `claude mcp list` shows the same server. `Pending approval` means you have not accepted it in an interactive `claude` session yet.
-
-In the desktop app, open this folder as the project, accept the trust prompt, approve `jenkins`, and use the same `/mcp` check.
-
-### 7. Ask with the skill
-
-In the Claude Code session:
-
-```text
-/jenkins-from-tools 10
-```
-
-Use a build number from `eval/seeded-builds.txt`. The skill is also in the `/` menu under `jenkins-from-tools`. The three questions for each build are in `eval/questions.md`.
-
-The Claude skill tells the model to call only `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`, to report the fix, and not to edit the repo. It also tells the model not to read the pipeline, the answer key, the bundles, or the app, and not to call GitHub or Jenkins with `curl` or `docker`. That keeps the redaction check intact. If `/jenkins-from-tools` is missing, run `/reload-skills` or start `claude` again from this directory.
-
-Compare the reply with `eval/answer-key.md` after the session, and record it in `eval/scorecard.md`.
-
-### If the skill cannot see the builds
-
-- Docker Desktop is running. The MCP container does not need the Jenkins controller.
-- The session was started in the project root, not in a parent folder.
-- `/mcp` lists `jenkins` as connected. If it failed, reconnect it there. The usual causes are no blob sign-in yet (the tools say `Not signed in`) or a container that cannot reach the store.
-- A tool that returns HTTP 403 from Blob Storage means the signed-in account is not in `hwf-poc-summary-readers`.
-- A new seeded build is not visible until the job has published it. The Azure VM publishes to the blob container. Locally, publishing is on when `PUBLISH_FAILURE_BUNDLE=true` and `BUNDLE_STORE=github` are in `.env`.
+Claude Code on the Mac reads this project's Azure blob store. The steps, and how the names sit beside `Jenkins_HwF_POC`, are in [MACBOOK.md](MACBOOK.md).
 
 ## Failure bundles on GitHub
 

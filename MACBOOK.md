@@ -1,62 +1,103 @@
-# MacBook: read the private build summaries
+# Claude on the MacBook, reading the Azure instance
 
-Claude on the Mac reads `pyardley/hwf-build-summaries` through the GitHub App **HwF build summaries**. Jenkins does not have to be running. The Mac does not need the token stored in `.env` on this PC.
+Claude Code in this project reads the same Azure blob store as the Windows PC: storage account `hwfpocpysa`, container `build-summaries`. Public-app summaries are in `HwF/publicapp`. Staff-app summaries are in `HwF/staffapp`. The VM does not have to be running. Jenkins is not called.
 
-The app key is not in git. Copying the project with `git pull` does not bring it across.
+`Jenkins_HwF_POC` can stay on the Mac beside this checkout. The two projects no longer share a skill name or an MCP server name.
 
-## 1. Update the project
+| | This project | `Jenkins_HwF_POC` |
+| :--- | :--- | :--- |
+| Start Claude in | this directory | that project's directory |
+| MCP servers | `azure-hwf`, `azure-hwf-staffapp` | `jenkins` |
+| Skill | `/azure-hwf-from-tools` | `/jenkins-from-tools` |
+| Compose project | `azure-jenkins-poc` | `jenkins-hwf-poc` |
+| What chat reads | the Azure blob container | that project's own store |
 
-On the Mac, open Terminal and go to the project:
+`azure-hwf` is the public app. `azure-hwf-staffapp` is the staff app. Build numbers start at 1 on each job, so public-app build 2 is not staff-app build 2.
 
-```bash
-cd /path/to/Jenkins_HwF_POC
-git pull
-```
+## 1. Clone this repo
 
-The copy on the Mac has to include the GitHub App reader (`mcp-server/github_client.py` looking for `pipeline/github-app/`, and `cryptography` in `mcp-server/requirements.txt`). That change is on this PC and still has to be pushed before `git pull` will fetch it. Until then, the key folder on its own is not enough.
-
-## 2. Copy the app folder
-
-On this PC the folder is `pipeline/github-app/`. Copy that whole folder into the same place in the project on the Mac. It must contain:
-
-- `private-key.pem`
-- `app.env`
-
-Use a USB stick or another private copy. Do not commit the folder, and do not send it by email or Slack.
-
-Check both files are there:
+On the Mac, put it next to `Jenkins_HwF_POC`, not inside it:
 
 ```bash
-test -f pipeline/github-app/private-key.pem && test -f pipeline/github-app/app.env && echo "app files present"
+cd ~/Projects
+git clone https://github.com/pyardley/Azure_jenkins_POC.git Azure_Jenkins_POC
+cd Azure_Jenkins_POC
 ```
 
-## 3. Rebuild the MCP image
+Do not copy `.env` from the Windows PC. Reading the blobs does not need it. Do not copy `pipeline/github-app/`. That key is for the GitHub store, and this path uses Azure.
 
-Docker Desktop has to be running.
+## 2. Docker Desktop
+
+Install Docker Desktop for Mac if it is not already there, and wait until the engine is running.
+
+```bash
+docker version
+```
+
+## 3. Build the MCP image
+
+From this project's root:
 
 ```bash
 docker compose build mcp
 ```
 
-## 4. Start Claude Code again
+This image is only the reader. It does not start Jenkins, the agents, or Postgres.
 
-Quit Claude Code if it is already open, then start it from the project root:
+## 4. Sign in once
 
 ```bash
-cd /path/to/Jenkins_HwF_POC
+docker compose --profile manual run --rm --entrypoint python mcp /app/blob_login.py
+```
+
+The command prints a device code. Open `https://login.microsoft.com/device` and sign in as `paul.yardley@yahoo.co.uk`. That account is the member of `hwf-poc-summary-readers`, so it can read `build-summaries` and nothing else the MCP app is allowed to ask for.
+
+The cache is the `mcp_auth` volume of compose project `azure-jenkins-poc`. It is not the volume used by `Jenkins_HwF_POC`. Delete this project's volume to sign out:
+
+```bash
+docker volume rm azure-jenkins-poc_mcp_auth
+```
+
+## 5. Start Claude Code in this directory
+
+```bash
+cd ~/Projects/Azure_Jenkins_POC
 claude
 ```
 
-Trust the folder if asked. Approve the `jenkins` server from `.mcp.json`. In the session, run:
+Trust the folder. Approve both servers from `.mcp.json`: `azure-hwf` and `azure-hwf-staffapp`. Then:
 
 ```text
 /mcp
 ```
 
-`jenkins` should be connected. Then:
+Both should be connected. If `/azure-hwf-from-tools` is missing, run `/reload-skills` or quit and start `claude` again from this directory.
+
+The desktop app uses the same files when this folder is the open project. Approving a server named `jenkins` here would be the other project. This folder does not define that server.
+
+## 6. Ask
+
+Public app, build 8:
 
 ```text
-/jenkins-from-tools
+/azure-hwf-from-tools 8
 ```
 
-The reply should list recent builds, including build 31. That means the app can read the private repository.
+Staff app, build 6. Name the app, or the skill uses the public server:
+
+```text
+/azure-hwf-from-tools staff app build 6
+```
+
+The published public builds are 2 (`missing_config`) and 3 to 8 (`none`, `rspec_failure`, `cucumber_failure`, `compile_error`, `buried_error`, `flaky`). The published staff builds are 1 to 6. The questions are in `eval/questions.md`. Leave `eval/answer-key.md` unread during the session.
+
+The skill may call only `list_recent_builds`, `get_build`, `get_test_report`, and `get_console_tail`. It must not edit the repo or open the store with `curl` or `docker`.
+
+## If the tools fail
+
+- Docker Desktop is running, and `claude` was started in this directory.
+- `/mcp` lists `azure-hwf` and `azure-hwf-staffapp` as connected. `Not signed in` means step 4 has not been done on this Mac, or the volume was removed.
+- HTTP 403 means the device-code sign-in was a different account. Sign in again as `paul.yardley@yahoo.co.uk`.
+- A build that is not in the list has not been published. Publishing needs the VM. Starting and stopping it is in [DEMO.md](DEMO.md). Reading the builds already there does not.
+
+The Jenkins site, when the VM is running, is `https://hwfpocpy.swedencentral.cloudapp.azure.com/`. Chat does not use that site. It reads the blob container.

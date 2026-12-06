@@ -18,7 +18,7 @@ The pinned commit is `b1d15f83c0a9b08b1ef8d190b99a02ce600838e5`. Jenkins does no
 
 ## Staff app
 
-Job `HMCTS_d_to_i/hwf-staffapp/master`, published under `HwF/staffapp`, read through the `jenkins-staffapp` MCP server. The pinned commit is `80ede3348612af5b8fd3642b139fbc9ff8adc700`. The same rule about `HWF_REF` applies.
+Job `HMCTS_d_to_i/hwf-staffapp/master`, published under `HwF/staffapp`, read through the `azure-hwf-staffapp` MCP server. The pinned commit is `80ede3348612af5b8fd3642b139fbc9ff8adc700`. The same rule about `HWF_REF` applies.
 
 The static checks stage runs `rake test`: RuboCop, RSpec in four processes (6,048 examples), then Jest (81 tests). The functional stage runs `rake test:functional` (263 scenarios). Results from the local run on 5 December 2026:
 

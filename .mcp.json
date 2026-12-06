@@ -1,10 +1,10 @@
 {
   "mcpServers": {
-    "jenkins": {
+    "azure-hwf": {
       "command": "docker",
       "args": ["compose", "run", "--rm", "-T", "mcp"]
     },
-    "jenkins-staffapp": {
+    "azure-hwf-staffapp": {
       "command": "docker",
       "args": ["compose", "run", "--rm", "-T", "-e", "BUNDLE_BLOB_DIR=HwF/staffapp", "-e", "BUNDLE_GITHUB_DIR=HwF/staffapp", "mcp"]
     }
