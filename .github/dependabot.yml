@@ -1,0 +1,21 @@
+# Monthly pull requests for pinned images and the MCP requirements.
+# Review jenkins/plugins.txt in the same pass. Do not merge a pin bump
+# until the affected image or the MCP server has been run.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /jenkins
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
+    directory: /agent
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
+    directory: /mcp-server
+    schedule:
+      interval: monthly
+  - package-ecosystem: pip
+    directory: /mcp-server
+    schedule:
+      interval: monthly

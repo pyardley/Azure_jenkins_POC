@@ -1,6 +1,8 @@
 # Azure overlay, started on the VM by the hwf-poc systemd unit:
 #   docker compose -f compose.yaml -f compose.azure.yaml up -d --build
-# hwf-env.sh writes .env from Key Vault at boot.
+# hwf-env.sh writes .env from Key Vault at boot, including PUBLISH_TOKEN.
+# That script is installed by cloud-init. A VM created before this change
+# does not write the token, and this file will refuse to start until it does.
 #
 # Layer 1 is oauth2-proxy (Microsoft sign-in, hwf-poc-users only). Layer 2 is
 # the Entra ID plugin in Jenkins. oauth2-proxy passes no identity to Jenkins,
@@ -20,21 +22,44 @@ services:
       ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:?written by hwf-env.sh}
       ENTRA_ADMINS_GROUP_ID: ${ENTRA_ADMINS_GROUP_ID:?written by hwf-env.sh}
       ENTRA_DEVELOPERS_GROUP_ID: ${ENTRA_DEVELOPERS_GROUP_ID:?written by hwf-env.sh}
+      PUBLISH_TOKEN: ${PUBLISH_TOKEN:?written by hwf-env.sh}
+    restart: unless-stopped
+
+  # The only container that may read IMDS. Agents block 169.254.169.254.
+  publisher:
+    image: python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+    command: ["python", "-u", "/opt/publish/publish_receive.py"]
+    environment:
+      PUBLISH_TOKEN: ${PUBLISH_TOKEN:?written by hwf-env.sh}
+      BUNDLE_STORE: azure-blob
+      BUNDLE_BLOB_ACCOUNT: ${BUNDLE_BLOB_ACCOUNT:?written by hwf-env.sh}
+      BUNDLE_BLOB_CONTAINER: ${BUNDLE_BLOB_CONTAINER:?written by hwf-env.sh}
+    volumes:
+      - ./pipeline/scripts/publish_bundle.py:/opt/publish/publish_bundle.py:ro
+      - ./pipeline/scripts/publish_receive.py:/opt/publish/publish_receive.py:ro
     restart: unless-stopped
 
   agent:
+    depends_on:
+      publisher:
+        condition: service_started
     environment:
       PUBLISH_FAILURE_BUNDLE: "true"
       BUNDLE_STORE: azure-blob
       BUNDLE_BLOB_ACCOUNT: ${BUNDLE_BLOB_ACCOUNT:?written by hwf-env.sh}
       BUNDLE_BLOB_CONTAINER: ${BUNDLE_BLOB_CONTAINER:?written by hwf-env.sh}
+      PUBLISH_URL: http://publisher:8090/publish
 
   agent-staffapp:
+    depends_on:
+      publisher:
+        condition: service_started
     environment:
       PUBLISH_FAILURE_BUNDLE: "true"
       BUNDLE_STORE: azure-blob
       BUNDLE_BLOB_ACCOUNT: ${BUNDLE_BLOB_ACCOUNT:?written by hwf-env.sh}
       BUNDLE_BLOB_CONTAINER: ${BUNDLE_BLOB_CONTAINER:?written by hwf-env.sh}
+      PUBLISH_URL: http://publisher:8090/publish
 
   oauth2-proxy:
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
@@ -47,6 +72,7 @@ services:
       OAUTH2_PROXY_CLIENT_ID: ${ENTRA_CLIENT_ID}
       OAUTH2_PROXY_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET}
       OAUTH2_PROXY_COOKIE_SECRET: ${OAUTH2_PROXY_COOKIE_SECRET:?written by hwf-env.sh}
+      PUBLISH_TOKEN: ${PUBLISH_TOKEN:?written by hwf-env.sh}
       OAUTH2_PROXY_ALLOWED_GROUPS: ${ENTRA_USERS_GROUP_ID:?written by hwf-env.sh}
       # Allowed groups otherwise add a "groups" scope, which Entra refuses
       # (AADSTS650053). The groups claim comes from the app registration.

@@ -116,7 +116,7 @@ Add `infra/cloud-init.yaml`. It installs Docker, clones the repository, fetches 
 ### 3. Jenkins: Entra ID plugin and production job path
 
 - **[jenkins/plugins.txt](jenkins/plugins.txt):** add the pinned `azure-ad` plugin and its dependencies, plus `cloudbees-folder`, which is already present.
-- **Split [jenkins/casc.yaml](jenkins/casc.yaml)** into a folder that `CASC_JENKINS_CONFIG` points at:
+- **Split Jenkins CasC** into [jenkins/casc/](jenkins/casc/) that `CASC_JENKINS_CONFIG` points at:
   - `casc/common.yaml` holds the credentials and jobs.
   - `casc/security-local.yaml` holds today's local users, for the laptop.
   - `casc/security-entra.yaml` holds the Entra settings. Compose mounts one of the two security files.

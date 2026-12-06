@@ -60,6 +60,7 @@ write_files:
       reader_token="$(secret mcp-reader-api-token)"
       client_secret="$(secret entra-client-secret)"
       cookie_secret="$(secret oauth2-proxy-cookie-secret)"
+      publish_token="$(openssl rand -hex 32)"
 
       umask 077
       cat > /opt/hwf-poc/.env.new <<EOF
@@ -81,6 +82,7 @@ write_files:
       OAUTH2_PROXY_COOKIE_SECRET='$cookie_secret'
       BUNDLE_BLOB_ACCOUNT='${storage_account_name}'
       BUNDLE_BLOB_CONTAINER='${storage_container}'
+      PUBLISH_TOKEN='$publish_token'
       EOF
       mv /opt/hwf-poc/.env.new /opt/hwf-poc/.env
       echo "Wrote /opt/hwf-poc/.env from Key Vault $vault."

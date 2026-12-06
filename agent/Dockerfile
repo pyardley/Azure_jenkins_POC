@@ -118,9 +118,14 @@ RUN arch="$(dpkg --print-architecture)" \
     && java -version 2>&1 | grep 'version "21'
 
 COPY entrypoint.sh /usr/local/bin/hwf-agent.sh
-RUN chmod 755 /usr/local/bin/hwf-agent.sh
+COPY block-imds.sh /usr/local/bin/block-imds.sh
+RUN chmod 755 /usr/local/bin/hwf-agent.sh /usr/local/bin/block-imds.sh \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends iptables \
+    && rm -rf /var/lib/apt/lists/*
 
-USER jenkins
+# The entrypoint blocks IMDS, then drops to jenkins. It needs to start as root.
+USER root
 ENV HOME=/home/jenkins
 WORKDIR /home/jenkins/agent
-ENTRYPOINT ["/usr/local/bin/hwf-agent.sh"]
+ENTRYPOINT ["/usr/local/bin/block-imds.sh"]

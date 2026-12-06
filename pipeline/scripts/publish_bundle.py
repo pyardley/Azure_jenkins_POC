@@ -8,8 +8,9 @@ github: BUNDLE_GITHUB_REPO, BUNDLE_GITHUB_BRANCH, and BUNDLE_GITHUB_DIR. The
 token is BUNDLE_GITHUB_TOKEN and is never printed.
 
 azure-blob: BUNDLE_BLOB_ACCOUNT, BUNDLE_BLOB_CONTAINER, and BUNDLE_BLOB_DIR.
-The token comes from the managed identity through IMDS, so no secret is
-configured. Result and FAILURE_MODE go in blob metadata instead of a README
+On Azure the agent posts the summary to PUBLISH_URL. That process, not the
+build container, reads a storage token from IMDS. The post step supplies
+PUBLISH_TOKEN. Result and FAILURE_MODE go in blob metadata instead of a README
 index, so concurrent builds do not race to rewrite one file.
 """
 
@@ -186,6 +187,39 @@ def metadata_value(value):
     return METADATA_PATTERN.sub("_", value)[:64] or "unknown"
 
 
+def publish_via(values, summary, build_number):
+    url = setting(values, "PUBLISH_URL")
+    if not url:
+        publish_blob(values, summary, build_number)
+        return
+    token = setting(values, "PUBLISH_TOKEN")
+    if not token:
+        sys.exit("PUBLISH_TOKEN is missing")
+    account, _container, directory = blob_target(values)
+    payload = json.dumps({
+        "build_number": build_number,
+        "directory": directory,
+        "summary": summary,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        headers={"Content-Type": "application/json", "X-Publish-Token": token},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=90) as response:
+            status = response.status
+            body = response.read().decode("utf-8", errors="replace").strip()
+    except urllib.error.HTTPError as exc:
+        sys.exit("Publisher returned HTTP %s" % exc.code)
+    except urllib.error.URLError as exc:
+        sys.exit("Could not reach the publisher: %s" % type(exc).__name__)
+    if status != 200:
+        sys.exit("Publisher returned HTTP %s" % status)
+    print(body or "published to %s" % account)
+
+
 def publish_blob(values, summary, build_number):
     account, container, directory = blob_target(values)
     name = "%s/build-%s.txt" % (directory, build_number)
@@ -231,7 +265,7 @@ def main():
     if store == "azure-blob":
         if not re.fullmatch(r"[1-9]\d*", args.build_number):
             sys.exit("--build-number must be a positive integer")
-        publish_blob(values, Path(args.file).read_text(encoding="utf-8"), args.build_number)
+        publish_via(values, Path(args.file).read_text(encoding="utf-8"), args.build_number)
         return
     repo = setting(values, "BUNDLE_GITHUB_REPO")
     branch = setting(values, "BUNDLE_GITHUB_BRANCH", "main")

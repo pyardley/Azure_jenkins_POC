@@ -1,7 +1,15 @@
 """Live checks: the published bundles stay redacted, and the path allow-list holds.
 
 Runs against the store BUNDLE_STORE names: github or azure-blob.
+
+The public app is the default. The staff app is the same checks against
+HwF/staffapp:
+
+    python check_acceptance.py --app staffapp
 """
+
+import argparse
+import os
 
 from github_client import GitHubClientError, load_target_file, setting
 from server import get_build, get_console_tail, list_recent_builds
@@ -28,8 +36,20 @@ def store():
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--app", choices=("publicapp", "staffapp"), default="publicapp")
+    app = parser.parse_args().app
+    if app == "staffapp":
+        os.environ["BUNDLE_BLOB_DIR"] = "HwF/staffapp"
+        os.environ["BUNDLE_GITHUB_DIR"] = "HwF/staffapp"
+
     assert_allowed_path, host = store()
-    for path in ("/script", "/job/hwf-publicapp/build", "/credentials/store/system/domain/_/api/json"):
+    for path in (
+        "/script",
+        "/job/hwf-publicapp/build",
+        "/job/hwf-staffapp/build",
+        "/credentials/store/system/domain/_/api/json",
+    ):
         try:
             assert_allowed_path(path)
         except GitHubClientError:

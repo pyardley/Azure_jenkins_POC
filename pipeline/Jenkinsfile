@@ -192,7 +192,9 @@ fi
                         sh post
                     }
                 } else {
-                    sh post
+                    withCredentials([string(credentialsId: 'publish-token', variable: 'PUBLISH_TOKEN')]) {
+                        sh post
+                    }
                 }
             }
             archiveArtifacts artifacts: 'build-summary.txt'

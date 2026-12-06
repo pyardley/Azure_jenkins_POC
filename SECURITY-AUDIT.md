@@ -16,7 +16,7 @@ The publishing side is weaker. The token that writes summaries is a full-account
 | High | 2. Redaction misses common secret formats | Fixed |
 | High | 3. Production logs may contain personal data, and git keeps it permanently | Partly fixed. The blob store deletes after 30 days. Live use needs sign-off |
 | Medium | 4. The MCP falls back to the write token | Fixed |
-| Medium | 5. The GitHub App private key is a plain file that AI tools can read | Partly fixed. `.cursorignore` is a manual step. The blob store needs no key |
+| Medium | 5. The GitHub App private key is a plain file that AI tools can read | Fixed. `.cursorignore` covers the key, `.env`, and Terraform state. The blob store needs no key |
 | Medium | 6. The installation token is not narrowed | Fixed |
 | Medium | 7. Prompt injection through summary content | Fixed |
 | Medium | 8. Unpinned images and unverified downloads | Fixed |
@@ -28,10 +28,11 @@ The publishing side is weaker. The token that writes summaries is a full-account
 | Low | 14. Credentials in a git remote URL would be published | Fixed |
 | Low | 15. The MCP reads the whole response before applying the size cap | Fixed |
 | Low | 16. The Jenkins console itself is not redacted | Fixed for the writer token |
-| Medium | 17. Every build step can get the VM's storage and Key Vault tokens from IMDS | Open. Accepted for the proof of concept, not for live use |
+| Medium | 17. Every build step can get the VM's storage and Key Vault tokens from IMDS | Fixed in the repository. The running VM still has the previous image until the next deploy |
 | Low | 18. The MCP's blob sign-in is cached unencrypted in a Docker volume | Mitigated. The token is limited to Azure Storage |
 | Low | 19. Terraform state holds every generated secret | Open. Local state only |
 | Low | 20. Jenkins is reachable from the internet behind one proxy | Mitigated. Two Entra layers, ports 80 and 443 only |
+| Low | 21. The two agents share one secret volume | Fixed. Each agent mounts only its own volume |
 
 Findings 17 to 20 cover the Azure deployment added on 5 December 2026. See [Azure deployment](#azure-deployment-5-december-2026).
 
@@ -39,7 +40,7 @@ Findings 17 to 20 cover the Azure deployment added on 5 December 2026. See [Azur
 
 What changed:
 
-- **1.** `BUNDLE_GITHUB_TOKEN` now goes only to the controller. `jenkins/casc.yaml` turns it into the string credential `bundle-writer`. The Jenkinsfile binds it with `withCredentials` around the post step alone, and blanks the variable for every other step. The agent container no longer has the token, and Jenkins masks it in the console.
+- **1.** `BUNDLE_GITHUB_TOKEN` now goes only to the controller. `jenkins/casc/common.yaml` turns it into the string credential `bundle-writer`. The Jenkinsfile binds it with `withCredentials` around the post step alone, and blanks the variable for every other step. The agent container no longer has the token, and Jenkins masks it in the console.
 - **4.** The MCP service gets `BUNDLE_GITHUB_READ_TOKEN` only, with no fallback to the writer token.
 - **5.** `.claude/settings.json` denies Claude Code `Read` and `Edit` on `.env` and `pipeline/github-app/`.
 - **6.** The installation token request names `hwf-build-summaries` and `contents: read`, so the token stays that narrow even if the app gains more access later.
@@ -250,11 +251,11 @@ Scope: `infra/terraform/`, `infra/cloud-init.yaml`, `compose.azure.yaml`, the bl
 
 The fixture builds a pinned commit, so this is a design gap for live use rather than a present exposure. It is the same gap production would have if the agent pod's identity could read the vault.
 
-**Fix.**
-- Block IMDS from the build containers with an iptables rule on the Docker bridge. Give the publish step its token another way, for example a short-lived SAS minted by the controller for one blob name, or a separate publishing container.
-- Use a separate identity for Key Vault that only the boot unit uses, or drop the VM's vault role after first boot and re-grant it on redeploy.
-- In production, use a workload identity on the agent pod with the blob role only, and never a vault role.
-- Turn on blob versioning so an overwrite is recoverable.
+**Fix, applied 6 December 2026.**
+- Both agent images start as root, add an OUTPUT REJECT for `169.254.169.254`, then drop to the `jenkins` user. Compose grants `NET_ADMIN` for that rule only. A build step cannot mint a storage or Key Vault token.
+- The post step does not talk to Blob Storage. It posts the summary to the `publisher` service with `PUBLISH_TOKEN`, a secret bound only in that step. The publisher is the only container allowed to reach IMDS, and its script requests a storage token only.
+- The VM identity keeps Key Vault Secrets User so the host boot unit can write `.env`. Build containers cannot reach that identity. The publish token is generated on the VM at boot and is not a Key Vault secret.
+- Blob versioning is still off. An overwrite by the publisher is not recoverable. Turn versioning on before live use.
 
 ### 18. The MCP's blob sign-in is cached unencrypted in a Docker volume (Low)
 
@@ -284,14 +285,14 @@ The fixture builds a pinned commit, so this is a design gap for live use rather 
 
 **Risk.** A build step on one agent could connect to Jenkins as the other agent. Both agents run the same pinned trees with the same rights, so this gains nothing that finding 17 does not already allow. The database holds only test fixtures.
 
-**Fix.** Accept for the proof of concept. For live use, give each agent its own secret volume, or use Kubernetes agents, which also close finding 17.
+**Fix, applied 6 December 2026.** The controller writes each secret into its own volume, `agent_secret_hwf` and `agent_secret_staff`. Each agent mounts only its own volume. The Postgres password stays `postgres`, the throwaway password the HMCTS staff pipeline uses, and the database still publishes no port.
 
 ## What is left
 
 The code changes are listed under Remediation near the top. What remains is in order:
 
-1. Swap `BUNDLE_GITHUB_TOKEN` for a fine-grained token limited to the summary repository, then revoke the old `gh` login.
-2. Add `.cursorignore`.
-3. Before any live rollout, move the summary repository to the HMCTS organisation with a ruleset and a retention period, and get data protection sign-off.
-4. Refresh the pins in `jenkins/plugins.txt`, the Dockerfiles, and `mcp-server/requirements.txt` on a schedule, so pinning does not turn into running old versions with known vulnerabilities.
-5. Before the Azure design carries real builds, close finding 17: block IMDS from build containers and take the Key Vault role away from the identity builds can reach.
+1. Swap `BUNDLE_GITHUB_TOKEN` for a fine-grained token limited to the summary repository, then revoke the old `gh` login. This stays a manual step: it needs a token created in the GitHub settings UI, and revoking the current `gh` login from here would sign this PC out.
+2. `.cursorignore` now covers `.env`, Terraform state and `terraform.tfvars`, and the GitHub App key.
+3. Before any live rollout, move the summary repository to the HMCTS organisation with a ruleset and a retention period, and get data protection sign-off. That needs HMCTS. It is not something this repository can finish.
+4. `.github/dependabot.yml` opens a monthly pull request for the Dockerfiles and `mcp-server/requirements.txt`. Review `jenkins/plugins.txt` in the same pass. Do not bump pins in the working images until that pull request is checked.
+5. Finding 17 is closed for build containers. The host boot unit still uses the VM identity for Key Vault. Blob versioning is still off.

@@ -57,7 +57,8 @@ def installAgent = { String name, String description ->
     if (secret == null || secret.trim().isEmpty()) {
         throw new IllegalStateException(name + " agent secret was empty")
     }
-    def secretFile = new File("/var/jenkins_agent_secret/" + name + ".secret")
+    def secretFile = new File("/var/jenkins_agent_secret/" + name + "/secret")
+    secretFile.getParentFile().mkdirs()
     secretFile.setText(secret, "UTF-8")
     println(name + " agent secret written")
 }

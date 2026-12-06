@@ -2,7 +2,8 @@
 set -euo pipefail
 
 name="${AGENT_NAME:-hwf}"
-secret_file="/var/jenkins_agent_secret/${name}.secret"
+# Each agent mounts only its own volume at this path, so the file name is fixed.
+secret_file="/var/jenkins_agent_secret/secret"
 
 echo "Waiting for the ${name} agent secret..."
 ready=0

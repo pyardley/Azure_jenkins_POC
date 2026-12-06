@@ -22,6 +22,11 @@ credentials:
               id: "bundle-writer"
               description: "Writes build summaries to BUNDLE_GITHUB_REPO. Bound only in the post step."
               secret: "${BUNDLE_GITHUB_TOKEN:-}"
+          - string:
+              scope: GLOBAL
+              id: "publish-token"
+              description: "Lets the post step ask the publisher to upload one summary. Bound only in the post step."
+              secret: "${PUBLISH_TOKEN:-}"
 
 jobs:
   - script: |

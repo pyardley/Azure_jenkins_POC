@@ -8,6 +8,6 @@ for name in JENKINS_ADMIN_PASSWORD MCP_READER_PASSWORD SEED_BUILDER_PASSWORD MCP
       ;;
   esac
 done
-mkdir -p /var/jenkins_agent_secret
-chown jenkins:jenkins /var/jenkins_agent_secret
+mkdir -p /var/jenkins_agent_secret/hwf /var/jenkins_agent_secret/hwf-staffapp
+chown -R jenkins:jenkins /var/jenkins_agent_secret
 exec gosu jenkins /usr/local/bin/jenkins.sh "$@"

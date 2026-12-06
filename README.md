@@ -132,7 +132,7 @@ docker compose run --rm -e JOB_PATH=/job/HMCTS_d_to_i/job/hwf-staffapp/job/maste
 | `missing_config` | `config/settings.yml` is missing. The log contains the same decoy as the public app. |
 | `port_in_use` | `SMOKE_KEEP_SERVER=1` leaves the smoke stage's server on port 3000. The 12 `@javascript` scenarios fail with `EADDRINUSE`, as on PR 2733. |
 
-Summaries go to `HwF/staffapp`. The `jenkins-staffapp` entry in `.cursor/mcp.json` and `.mcp.json` is the same server with that directory.
+Summaries go to `HwF/staffapp`. The `jenkins-staffapp` entry in `.cursor/mcp.json` and `.mcp.json` is the same server with that directory. Two entries stay. Each job numbers its builds from 1, so one server would mix public-app build 2 with staff-app build 2.
 
 ## Connect chat
 

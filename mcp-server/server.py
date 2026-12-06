@@ -26,8 +26,8 @@ You cannot start, stop, or change a build. If asked to rerun a job, say a person
 This server does not call Jenkins and does not have get_failure_bundle.
 
 Call list_recent_builds when the build number is unknown.
-Call get_build for the result and the FAILURE_MODE parameter.
-HWF_REF and the change set are not in the published bundle. Report that they are not recorded. Do not invent them.
+Call get_build for the result, the FAILURE_MODE parameter, HWF_REF, and the change set.
+A revision that is present is the pinned tree, not the seeded edit. If a field says it is not recorded, leave it. Do not invent one.
 If the build failed, call get_test_report.
 Call get_console_tail when failed_cases is none, or when FAILURE_MODE is buried_error, compile_error, missing_config, or port_in_use.
 Quote the failing test, scenario, file, or error line and propose one change that satisfies every failing case.
@@ -122,8 +122,8 @@ def list_recent_builds(limit: int = 10) -> str:
 def get_build(build_number: int) -> str:
     """Read one published Help with Fees bundle.
 
-    Returns result, FAILURE_MODE, and runtime flags from build-<number>.txt.
-    HWF_REF and the change set are not in that file.
+    Returns result, FAILURE_MODE, runtime flags, HWF_REF, and the change set from build-<number>.txt.
+    The revision is the pinned tree, not the seeded edit. A missing field is reported as not recorded.
     """
 
     def read():

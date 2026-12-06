@@ -4,7 +4,12 @@ set -eu
 unset SEED_API_TOKEN
 
 BASE="${JENKINS_URL%/}"
-JOB_PATH="${JOB_PATH:-/job/HMCTS_d_to_i/job/hwf-publicapp/job/master}"
+# CHECK_APP=staffapp selects the staff job. JOB_PATH still overrides either default.
+if [ "${CHECK_APP:-publicapp}" = "staffapp" ]; then
+  JOB_PATH="${JOB_PATH:-/job/HMCTS_d_to_i/job/hwf-staffapp/job/master}"
+else
+  JOB_PATH="${JOB_PATH:-/job/HMCTS_d_to_i/job/hwf-publicapp/job/master}"
+fi
 JOB_PATH="${JOB_PATH%/}"
 JOB="${BASE}${JOB_PATH}"
 USER_NAME="${CHECK_USER}"

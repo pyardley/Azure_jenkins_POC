@@ -29,12 +29,18 @@ class Response(io.BytesIO):
 
 
 def main():
+    # The machine may already export bundle settings. This test supplies its own.
+    for name in list(os.environ):
+        if name.startswith("BUNDLE_") or name.startswith("PUBLISH_"):
+            os.environ.pop(name, None)
     calls = []
 
     def fake_urlopen(req, timeout=0):
         calls.append(req)
         if req.full_url.startswith("http://169.254.169.254/"):
             return Response(200, json.dumps({"access_token": "imds-token"}).encode("utf-8"))
+        if req.full_url.startswith("http://publisher"):
+            return Response(200, b"published\n")
         return Response(201)
 
     publish_bundle.urllib.request.urlopen = fake_urlopen
@@ -81,8 +87,12 @@ def main():
     )
     assert refused.returncode != 0, "accepted BUNDLE_STORE=s3"
 
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as handle:
-        handle.write(SUMMARY)
+    # Close the file before another process opens it. Windows keeps the
+    # handle exclusive until close, so a with-block that overlaps the
+    # subprocess fails there.
+    handle = tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False)
+    handle.write(SUMMARY)
+    handle.close()
     try:
         env = dict(os.environ, BUNDLE_STORE="azure-blob", PUBLISH_FAILURE_BUNDLE="false")
         off = subprocess.run(
@@ -92,6 +102,31 @@ def main():
         assert "Publishing is off" in off, off
     finally:
         os.unlink(handle.name)
+
+    calls.clear()
+    os.environ["PUBLISH_URL"] = "http://publisher:8090/publish"
+    os.environ.pop("PUBLISH_TOKEN", None)
+    try:
+        publish_bundle.publish_via(values, SUMMARY, "7")
+    except SystemExit as exc:
+        assert "PUBLISH_TOKEN" in str(exc), exc
+    else:
+        raise SystemExit("published without a token")
+    assert calls == [], "a missing token still called the publisher"
+
+    os.environ["PUBLISH_TOKEN"] = "token-value"
+    try:
+        publish_bundle.publish_via(values, SUMMARY, "7")
+    finally:
+        os.environ.pop("PUBLISH_URL", None)
+        os.environ.pop("PUBLISH_TOKEN", None)
+    assert len(calls) == 1, calls
+    assert calls[0].full_url == "http://publisher:8090/publish"
+    assert calls[0].get_header("X-publish-token") == "token-value"
+    assert not calls[0].full_url.startswith("http://169.254.169.254/")
+    body = json.loads(calls[0].data.decode("utf-8"))
+    assert body["build_number"] == "7", body
+    assert body["directory"] == "HwF/publicapp", body
 
     print("publish_bundle checks passed")
 

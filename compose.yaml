@@ -14,7 +14,8 @@ services:
       - "127.0.0.1:${JENKINS_HTTP_PORT:-8081}:8080"
     volumes:
       - jenkins_home:/var/jenkins_home
-      - agent_secret:/var/jenkins_agent_secret
+      - agent_secret_hwf:/var/jenkins_agent_secret/hwf
+      - agent_secret_staff:/var/jenkins_agent_secret/hwf-staffapp
       - ./jenkins/casc/common.yaml:/var/jenkins_casc/common.yaml:ro
       - ./jenkins/casc/security-local.yaml:/var/jenkins_casc/security.yaml:ro
       - ./pipeline:/workspace/pipeline:ro
@@ -51,8 +52,10 @@ services:
       BUNDLE_GITHUB_REPO: ${BUNDLE_GITHUB_REPO:-}
       BUNDLE_GITHUB_BRANCH: ${BUNDLE_GITHUB_BRANCH:-}
       BUNDLE_GITHUB_DIR: ${BUNDLE_GITHUB_DIR:-}
+    cap_add:
+      - NET_ADMIN
     volumes:
-      - agent_secret:/var/jenkins_agent_secret:ro
+      - agent_secret_hwf:/var/jenkins_agent_secret:ro
       - ./pipeline:/workspace/pipeline:ro
     restart: unless-stopped
 
@@ -94,8 +97,10 @@ services:
       BUNDLE_GITHUB_REPO: ${BUNDLE_GITHUB_REPO:-}
       BUNDLE_GITHUB_BRANCH: ${BUNDLE_GITHUB_BRANCH:-}
       BUNDLE_GITHUB_DIR: HwF/staffapp
+    cap_add:
+      - NET_ADMIN
     volumes:
-      - agent_secret:/var/jenkins_agent_secret:ro
+      - agent_secret_staff:/var/jenkins_agent_secret:ro
       - ./pipeline:/workspace/pipeline:ro
     restart: unless-stopped
 
@@ -158,4 +163,5 @@ services:
 volumes:
   mcp_auth:
   jenkins_home:
-  agent_secret:
+  agent_secret_hwf:
+  agent_secret_staff:
