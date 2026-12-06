@@ -358,13 +358,23 @@ The VM shuts down at 22:00 UK time and costs about $0.22 an hour while running. 
 
 ## Users
 
-| User | Can do | Credential |
-| :--- | :--- | :--- |
-| `admin` | Administer the controller, including the UI | `JENKINS_ADMIN_PASSWORD` |
-| `seed-builder` | Read and build jobs. No configure, script console, or credentials | `SEED_API_TOKEN`, used by the seed container |
-| `mcp-reader` | Read jobs only | `MCP_READER_USER` and `MCP_READER_API_TOKEN`, used by Postman and the reader check. The MCP does not use them |
+On Azure, access is four separate decisions. oauth2-proxy checks `hwf-poc-users`. Jenkins checks the Entra groups in `jenkins/casc/security-entra.yaml`. The blob container checks `hwf-poc-summary-readers`. Key Vault checks its own role assignments. A Jenkins login does not grant the blob, and a blob login does not grant Jenkins.
 
-The grants are in `jenkins/casc/security-local.yaml`. `jenkins/casc/common.yaml` holds the credential and the jobs, with no grants of their own. `jenkins/casc/security-entra.yaml` is the Azure version: Entra ID sign-in and `azureAdMatrix` grants by group object ID, as production has. With Entra, a Jenkins user ID is the user's Entra object ID, so `SEED_USER` and `MCP_READER_USER` are object IDs there.
+| Group or grant | Members | Site | Jenkins | Storage Blob | Key Vault |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `hwf-poc-users` | `paul.yardley@yahoo.co.uk`, `seed-builder`, `mcp-reader` | admitted by oauth2-proxy | none | none | none |
+| `hwf-poc-admins` | `paul.yardley@yahoo.co.uk` | none | `Overall/Administer` | none | none |
+| `hwf-poc-developers` | `paul.yardley@yahoo.co.uk`, `seed-builder` | none | `Overall/Read`, `Job/Read`, `Job/Build`, `Job/Cancel`, `Job/Workspace`, `Run/Update` | none | none |
+| `hwf-poc-summary-readers` | `paul.yardley@yahoo.co.uk` | none | none | Storage Blob Data Reader on `build-summaries`. The MCP reads as this member. | none |
+| `mcp-reader`, a direct user grant, not a group | `mcp-reader` | none | `Overall/Read`, `Job/Read`. Kept for a Jenkins read-API client. | none. The blob returns HTTP 403. | none |
+| Anonymous, after the proxy and before the Jenkins sign-in | anyone not signed in to Jenkins | already passed | `Job/Discover`. The job name is visible. The console is not. | none | none |
+| No group | any other account in the tenant | refused by oauth2-proxy | none | none | none |
+| VM managed identity, direct roles, not a group | the VM | none | none | Storage Blob Data Contributor on `build-summaries`. The publish step. | Secrets User on `hwfpocpy-kv`. Read at boot. |
+| Key Vault Secrets Officer, a direct role, not a group | `paul.yardley@yahoo.co.uk` | none | none | none | read and write secrets in `hwfpocpy-kv` |
+
+`hwf-poc-developers` does not include `Job/Configure`, the script console, or the credentials store.
+
+On the laptop there is no proxy, no blob, and no Key Vault. `jenkins/casc/security-local.yaml` grants `admin` administer, `mcp-reader` read, and `seed-builder` read and build without cancel. Publishing is off, so the summary stays a build artifact. With Entra, a Jenkins user ID is the user's object ID, so `SEED_USER` and `MCP_READER_USER` are object IDs there. `jenkins/casc/common.yaml` holds the credential and the jobs, with no grants of its own.
 
 The API tokens must be `11` plus 32 hex characters. `jenkins/generate_env.py` creates them. `.env` is gitignored. The MCP container does not receive either token.
 
