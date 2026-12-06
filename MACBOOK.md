@@ -24,7 +24,13 @@ git clone https://github.com/pyardley/Azure_jenkins_POC.git Azure_Jenkins_POC
 cd Azure_Jenkins_POC
 ```
 
-Do not copy `.env` from the Windows PC. Reading the blobs does not need it. Do not copy `pipeline/github-app/`. That key is for the GitHub store, and this path uses Azure.
+Do not copy `.env` from the Windows PC. Do not copy `pipeline/github-app/`. That key is for the GitHub store, and this path uses Azure.
+
+Compose still reads the Jenkins passwords in `compose.yaml` when you build only the MCP image. Create a local `.env` so those checks pass. The values are random passwords for a Jenkins controller you are not starting. They are not the Azure secrets.
+
+```bash
+python3 jenkins/generate_env.py
+```
 
 ## 2. Docker Desktop
 
@@ -36,7 +42,7 @@ docker version
 
 ## 3. Build the MCP image
 
-From this project's root:
+From this project's root, after `python3 jenkins/generate_env.py`:
 
 ```bash
 docker compose build mcp
@@ -57,6 +63,29 @@ The cache is the `mcp_auth` volume of compose project `azure-jenkins-poc`. It is
 ```bash
 docker volume rm azure-jenkins-poc_mcp_auth
 ```
+
+## List and view the summaries
+
+These commands use the Azure CLI, signed in as `paul.yardley@yahoo.co.uk`. That is separate from the device-code sign-in above. If `az` is not signed in to this tenant yet:
+
+```bash
+az login --tenant 40ca3008-86ad-44cf-9e3b-17fba15e3d43
+```
+
+List both directories. `HwF/publicapp` and `HwF/staffapp` are the two folders in container `build-summaries`. The result and failure mode come from the blob metadata:
+
+```bash
+az storage blob list --account-name hwfpocpysa -c build-summaries --prefix HwF/ --auth-mode login --query "[].{name:name, result:metadata.result, mode:metadata.failure_mode}" -o table
+```
+
+Print the text of one summary. The download writes the file. `-o none` hides the blob properties, which are JSON and are not the summary. Change the blob name to show a different build:
+
+```bash
+az storage blob download --account-name hwfpocpysa -c build-summaries -n HwF/staffapp/build-6.txt --auth-mode login --file "$TMPDIR/build-6.txt" --only-show-errors -o none
+cat "$TMPDIR/build-6.txt"
+```
+
+In the Azure portal the same files are under **Storage accounts**, `hwfpocpysa`, **Containers**, `build-summaries`, then `HwF/staffapp` or `HwF/publicapp`. If the portal says shared key access is disabled, select **Switch to Microsoft Entra user account**. **Edit** shows the text. **Overview** shows `result` and `failure_mode`.
 
 ## 5. Start Claude Code in this directory
 
