@@ -21,7 +21,7 @@ Direct access to the Jenkins API is possible, but not from outside as things sta
 | 3 | Log Analytics workspace | The user's Entra sign-in, read on one table | Two passes | Table with a retention period | Ingestion rule, table, roles | Only if queries across builds are wanted |
 | 4 | GitHub check run on the commit | GitHub read on the application repository | Two passes | On the commit, cannot be deleted | Checks write for the Jenkins app | Ruled out. The repository is public |
 | 5 | Entra token through the proxy | The user's refresh token, with all their Jenkins permissions | One pass | None | App registration, consent, and a Jenkins change | Closed. Jenkins takes no identity from the proxy |
-| 6 | Internal address with a Jenkins API token | The user's API token, all their permissions, no expiry | One pass | None | An internal route, if one exists | Only if the route exists and the bypass is accepted |
+| 6 | Internal address with a Jenkins API token | The user's API token, all their permissions, no expiry | One pass | None | The F5 VPN, which cft-workspace already uses | In use at HMCTS. See [CFT-WORKSPACE.md](CFT-WORKSPACE.md) |
 | 7 | Relay MCP inside the network | The user's Entra sign-in to the relay only | One pass, applied centrally | None | A hosted service and a read-only Jenkins identity | Best for live team-wide access. Most work |
 | 8 | Claude in Chrome | The whole signed-in browser session | None | None | Approval for the extension | One-off look only |
 | 9 | Manual download | None | One pass, or two when the archived summary is used | A file on the laptop | Nothing | Fallback |
@@ -225,23 +225,25 @@ An app registration is given delegated permission on the proxy application. The 
 
 The MCP runs on the developer's machine and calls Jenkins on a host that does not go through the proxy, over the VPN. It sends the developer's Jenkins API token as Basic credentials. These are the four GETs in `API.md`, which the Postman collection and `check-reader.sh` already exercise against the local controller.
 
+HMCTS already runs this route in [cft-workspace](https://github.com/hmcts/cft-workspace). The steps are in [CFT-WORKSPACE.md](CFT-WORKSPACE.md). On the F5 VPN, inside that devcontainer, `build.hmcts.net` resolves to an internal `10.x` address and the API answers. Their MCP is `ghcr.io/lanbaoshen/mcp-jenkins`, started with `--network host`, and the credential is the developer's own API token with their Entra object id as the username. That description is from the public mirror at 23 September 2026. It was not run from this proof of concept. Their server returns the console as Jenkins stored it, and it can be started with `--read-only` so the agent cannot trigger a build.
+
 **Advantages**
 
 - The smallest code change. The requests, the allow-list pattern, and the redaction already exist.
 - API tokens work with the Entra plugin and can be revoked one at a time.
 - No app registration and no new Azure resources.
+- The internal route is already how CFT engineers reach Jenkins from that workspace.
 
 **Disadvantages**
 
-- Whether such a route exists for `build.hmcts.net` is not known. `README.md` says only that some teams have one.
-- It goes around the proxy, and so around the Conditional Access checks HMCTS put there. That needs explicit agreement, not just a hostname.
-- A Jenkins API token does not expire and cannot be scoped. It carries everything the developer can do.
+- The call goes to the internal address, past the application proxy, so it does not pass the Conditional Access checks on that proxy.
+- A Jenkins API token does not expire and cannot be scoped. It carries everything the developer can do. `DTS CFT Developers` includes `Job/Build` and `Job/Cancel`. `--read-only` limits the agent, not the token.
 - A read-only identity would need its own Entra account in a group that has only `Overall/Read` and `Job/Read`.
 - The token sits in a file or environment on the laptop, in reach of the same AI tools finding 5 worries about.
 - Raw logs, including any applicant data, reach the laptop before redaction.
 - Local MCP only.
 
-**Needs:** the internal host, agreement to use it this way, and ideally a read-only Entra account.
+**Needs:** the F5 VPN and a Jenkins API token, as [CFT-WORKSPACE.md](CFT-WORKSPACE.md) describes. A read-only Entra account is still the open part. Their server does not apply this repository's redaction.
 
 ### 7. Relay MCP hosted inside the HMCTS network
 
@@ -448,11 +450,11 @@ The Jenkins community publishes an [MCP Server plugin](https://plugins.jenkins.i
 3. **Do not build option 5.** Jenkins answered a request that had passed the proxy as `anonymous`. The route is closed unless PlatOps change how production Jenkins authenticates, and that is a larger request than anything option 2 needs.
 4. **Treat option 7 as the later step** if a team wants live access from any Claude surface. It can sit beside the push design.
 5. **Keep option 9 as the fallback**, and use option 8 only for a one-off look.
-6. **If direct access to the Jenkins API is the goal, ask for option 14.** It is the only direct route where the developer's laptop holds no Jenkins credential and the read-only limit does not depend on the model behaving. Option 6 or 12 is the smaller step if a route past the proxy already exists, with a read-only account. Option 11 needs nothing from PlatOps, but do not build it without agreement from HMCTS security. Do not ask for option 13, and do not use option 15 with a developer's own token.
+6. **If direct access to the Jenkins API is the goal, ask for option 14.** It is the only direct route where the developer's laptop holds no Jenkins credential and the read-only limit does not depend on the model behaving. Option 6 is already in use: [cft-workspace](https://github.com/hmcts/cft-workspace) calls the internal address over the F5 VPN with the developer's own API token ([CFT-WORKSPACE.md](CFT-WORKSPACE.md)). Option 12 is the smaller new step if that VPN path is not acceptable, with a read-only account. Option 11 needs nothing from PlatOps, but do not build it without agreement from HMCTS security. Do not ask for option 13, and do not use option 15 with a developer's own token.
 
 ## Questions for PlatOps
 
-- Is there a supported route to Jenkins that does not go through the application proxy, and may it be used for API calls?
+- Is there a supported route to Jenkins that does not go through the application proxy, and may it be used for API calls? cft-workspace documents one and already uses it: on the F5 VPN, `build.hmcts.net` resolves to an internal address. See [CFT-WORKSPACE.md](CFT-WORKSPACE.md). Whether PlatOps treats that as a supported API route is still their question.
 - Does the build agent pod have a managed identity, and can it be given write access to one blob container?
 - What is written to the `buildlog-storage-account` today? If console logs are already there, option 2 may be mostly a reader.
 - Jenkins does not take the caller's identity from the proxy today. Is there any appetite to change that, or to have Jenkins accept an Entra Bearer token?
@@ -469,7 +471,7 @@ The Jenkins community publishes an [MCP Server plugin](https://plugins.jenkins.i
 - Checked: the anonymous 302 from `build.hmcts.net`, the public Jenkins configuration in `hmcts/cnp-flux-config`, Microsoft's and Anthropic's published documentation, and this repository.
 - Checked by Paul in his own browser: a request that passed the proxy after a Microsoft sign-in reached Jenkins as `anonymous`.
 - Checked in the Azure proof of concept: the same `anonymous` result after the oauth2-proxy sign-in, and option 2 end to end, as described under option 2.
-- Not checked: no Bearer token and no Jenkins API token was sent to `build.hmcts.net`. Options 3, 6, 7, and 11 to 15 are untested designs. Option 2 was tested in a personal tenant, not in HMCTS. Option 5 was not built, and the test above is the reason not to.
+- Not checked from this proof of concept: no Bearer token and no Jenkins API token was sent to `build.hmcts.net`. Option 6 is documented by HMCTS in cft-workspace (public mirror, 23 September 2026) and was not run here. Options 3, 7, and 11 to 15 are untested designs. Option 2 was tested in a personal tenant, not in HMCTS. Option 5 was not built, and the test above is the reason not to.
 - The Jenkins MCP Server plugin was read about, not installed. Its tool list comes from its README.
 - The search for a Jenkins plugin that accepts Entra Bearer tokens covered the Entra ID plugin and the OpenID Connect plugin. Neither does. Another plugin may exist.
-- The public configuration file may not match what is deployed. The agent pods' identity, any internal route, and the contents of the build-log storage account are not visible from outside.
+- The public configuration file may not match what is deployed. The agent pods' identity and the contents of the build-log storage account are not visible from outside. The internal route option 6 uses is described in cft-workspace, as linked above.
