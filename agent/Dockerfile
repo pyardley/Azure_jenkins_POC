@@ -6,7 +6,7 @@
 #   docker pull mirror.gcr.io/library/ruby:4.0.9-bookworm
 #   docker tag mirror.gcr.io/library/ruby:4.0.9-bookworm ruby:4.0.9-bookworm
 
-FROM ruby:4.0.9-bookworm@sha256:862aacfe5415f2dcb399677d9139963ef4cd989140096cf723a91256ae8a9de3
+FROM ruby:4.1.0-bookworm@sha256:effdf217300f6c0425982d51ec3ff2c531f26c24904a6a28f0dc0d7eed03b697
 
 ENV LANG=C.UTF-8 \
     BUNDLE_PATH=/usr/local/bundle \
